@@ -59,31 +59,11 @@ class LocalNotificationService implements NotificationService {
         ),
       ),
     );
-    if (defaultTargetPlatform == TargetPlatform.iOS) await _installSounds();
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await installRestSounds(await getLibraryDirectory());
+    }
     // Version 0.2.0 scheduled the alert here on Android too.
     if (_isAndroid) await _plugin.cancel(_restId);
-  }
-
-  /// iOS plays custom notification sounds only from the bundle or from
-  /// `Library/Sounds`.
-  Future<void> _installSounds() async {
-    final library = await getLibraryDirectory();
-    final folder = Directory(p.join(library.path, 'Sounds'));
-    await folder.create(recursive: true);
-    for (final sound in RestSound.values) {
-      for (final level in SoundLevel.values) {
-        final name = restSoundName(sound, level);
-        if (name == null) continue;
-        final data = await rootBundle.load('assets/sounds/$name.wav');
-        final file = File(p.join(folder.path, '$name.wav'));
-        if (await file.exists() && await file.length() == data.lengthInBytes) {
-          continue;
-        }
-        await file.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        );
-      }
-    }
   }
 
   @override
@@ -167,4 +147,29 @@ class LocalNotificationService implements NotificationService {
           debugPrint('Rest notification failed: $error');
         }
       });
+}
+
+/// Copies the sounds to `Sounds` in [library]. iOS plays custom notification
+/// sounds only from there or from the bundle.
+@visibleForTesting
+Future<void> installRestSounds(Directory library) async {
+  final folder = Directory(p.join(library.path, 'Sounds'));
+  await folder.create(recursive: true);
+  for (final sound in RestSound.values) {
+    for (final level in SoundLevel.values) {
+      final name = restSoundName(sound, level);
+      if (name == null) continue;
+      final data = await rootBundle.load('assets/sounds/$name.wav');
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+      final file = File(p.join(folder.path, '$name.wav'));
+      // An update can change a sound but not its length.
+      if (await file.exists() && listEquals(await file.readAsBytes(), bytes)) {
+        continue;
+      }
+      await file.writeAsBytes(bytes);
+    }
+  }
 }

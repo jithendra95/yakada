@@ -2,17 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics.dart';
+import '../../../domain/domain.dart';
 import '../../../shared/shared.dart';
 import '../application/rest_timer_controller.dart';
 import 'second_ticker.dart';
 
 /// The running rest timer at the bottom of the logger.
-class RestDock extends ConsumerWidget {
+class RestDock extends ConsumerStatefulWidget {
   const RestDock({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final timer = ref.watch(restTimerProvider);
+  ConsumerState<RestDock> createState() => _RestDockState();
+}
+
+class _RestDockState extends ConsumerState<RestDock> {
+  /// Keeps the content on screen while the dock slides out.
+  RestTimerState? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final timer = _last = ref.watch(restTimerProvider) ?? _last;
     if (timer == null) return const SizedBox(width: double.infinity);
     final controller = ref.read(restTimerProvider.notifier);
     Widget step(BuildContext context, String label, String hint, int seconds) =>

@@ -6,12 +6,19 @@ Run: python3 tool/generate_sounds.py
 import math
 import struct
 import wave
+from itertools import accumulate
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [ROOT / "assets/sounds", ROOT / "android/app/src/main/res/raw"]
 RATE = 22050
-LEVELS = {"low": 0.3, "normal": 0.65, "high": 0.98}
+
+# Loudness in dB below full scale. A step of 9 dB sounds about half as loud.
+LEVELS = {"low": -32, "normal": -23, "high": -14}
+
+# Equal peaks would make the steady beep much louder than the fading chime. So
+# the loudest stretch of this many seconds sets the gain.
+WINDOW = 0.4
 
 
 def tone(freq, start, length, partials, decay):
@@ -57,6 +64,13 @@ SOUNDS = {
 }
 
 
+def loudness(samples):
+    """RMS of the loudest window."""
+    size = int(WINDOW * RATE)
+    energy = [0.0, *accumulate(s * s for s in samples)]
+    return math.sqrt(max(b - a for a, b in zip(energy, energy[size:])) / size)
+
+
 def main():
     for target in TARGETS:
         target.mkdir(parents=True, exist_ok=True)
@@ -64,10 +78,11 @@ def main():
         samples = [
             sum(t(i / RATE) for t in tones) for i in range(int(length * RATE))
         ]
-        peak = max(abs(s) for s in samples)
-        for level, gain in LEVELS.items():
+        loud = loudness(samples)
+        for level, decibels in LEVELS.items():
+            gain = 10 ** (decibels / 20) / loud
             data = b"".join(
-                struct.pack("<h", round(s / peak * gain * 32767)) for s in samples
+                struct.pack("<h", round(s * gain * 32767)) for s in samples
             )
             for target in TARGETS:
                 with wave.open(str(target / f"rest_{name}_{level}.wav"), "wb") as f:

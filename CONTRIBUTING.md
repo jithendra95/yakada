@@ -15,7 +15,8 @@ Your contribution falls under the [Apache License 2.0](LICENSE), as section 5 of
 1. Read `docs/PLAN.md` for the architecture and `docs/FEATURES.md` for the behaviour.
 2. Add a test at the lowest layer that can catch the bug.
 3. Add a line to **Unreleased** in `CHANGELOG.md` if users notice the change.
-4. Run `tool/check.sh`. CI runs the same script.
+4. Commit on a topic branch and run `tool/pr_gate.sh`. It checks the branch, looks for keys and other unwanted files, and runs `tool/check.sh`, which CI also runs.
+5. Open a pull request against `main`. It needs a passing `test` check.
 
 `dart fix --apply` repairs many analyzer findings. Fix a finding instead of ignoring it.
 

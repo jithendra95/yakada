@@ -38,7 +38,10 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(top: Gap.s, bottom: Gap.xl),
+        padding: EdgeInsets.only(
+          top: Gap.s,
+          bottom: Gap.xl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           const Panel(
             child: Column(

@@ -180,6 +180,7 @@ class _Totals extends ConsumerWidget {
     );
     final tokens = context.tokens;
     final value = context.textStyles.titleSmall;
+    final format = ref.watch(formattersProvider);
     Widget stat(String label, Widget child) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -237,11 +238,17 @@ class _Totals extends ConsumerWidget {
           Expanded(
             child: stat(
               'Volume',
-              Text(
-                ref.watch(formattersProvider).volume(volume),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: value,
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: volume),
+                duration: context.motion(Motion.values),
+                curve: Motion.curve,
+                builder:
+                    (_, shown, _) => Text(
+                      format.volume(shown),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: value,
+                    ),
               ),
             ),
           ),

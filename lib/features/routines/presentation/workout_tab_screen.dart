@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +26,65 @@ class WorkoutTabScreen extends ConsumerStatefulWidget {
 class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
   /// The order after a drop, until the database emits it.
   List<RoutineSummary>? _pending;
+
+  /// Which folders were open in the last build. Null before the first list.
+  Map<String, bool>? _wasOpen;
+
+  /// Folders whose routines grow in during this frame.
+  final _opening = <String>{};
+  List<RoutineRow> _shownRows = const [];
+  final _gaps = <String, ItemGap>{};
+  final _rowContexts = <String, BuildContext>{};
+
+  /// Only a tap on a folder moves rows. Drops and edits do not.
+  void _trackFolders(List<RoutineFolder> folders) {
+    final before = _wasOpen;
+    _wasOpen = {for (final f in folders) f.id: f.isExpanded};
+    if (before == null || context.motion(Motion.resize) == Duration.zero) {
+      _gaps.clear();
+      return;
+    }
+    for (final folder in folders) {
+      final wasOpen = before[folder.id];
+      if (wasOpen == null || wasOpen == folder.isExpanded) continue;
+      if (folder.isExpanded) {
+        _gaps.remove(folder.id);
+        _opening.add(folder.id);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _opening.clear());
+      } else {
+        _gaps[folder.id] = ItemGap(_heightOf(folder.id));
+      }
+    }
+  }
+
+  /// The height of the built rows of a folder, up to one screen.
+  double _heightOf(String folderId) {
+    var height = 0.0;
+    for (final row in _shownRows) {
+      if (row is FolderHeaderRow || row.folderId != folderId) continue;
+      final rowContext = _rowContexts[_idOf(row)];
+      if (rowContext == null || !rowContext.mounted) continue;
+      final box = rowContext.findRenderObject();
+      if (box is RenderBox && box.hasSize) height += box.size.height;
+    }
+    return min(height, MediaQuery.sizeOf(context).height);
+  }
+
+  static String _idOf(RoutineRow row) => switch (row) {
+    RoutineItemRow(:final summary) => summary.routine.id,
+    _ => 'empty-${row.folderId}',
+  };
+
+  /// Every routine keeps this wrapper, so its state survives the animation.
+  Widget _foldable(RoutineRow row, Widget child) => Reveal(
+    appear: _opening.contains(row.folderId),
+    child: Builder(
+      builder: (context) {
+        _rowContexts[_idOf(row)] = context;
+        return child;
+      },
+    ),
+  );
 
   Future<void> _onReorder(List<RoutineRow> rows, int from, int to) async {
     final drop = resolveDrop(rows, from, to > from ? to - 1 : to);
@@ -66,7 +127,7 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
       list =
           folderList.isEmpty && routineList.isEmpty
               ? SliverToBoxAdapter(child: _NoRoutines(onBrowse: _openStarters))
-              : _routineList(buildRoutineRows(folderList, routineList));
+              : _routineList(folderList, routineList);
     } else if (folders.hasError || routines.hasError) {
       list = SliverToBoxAdapter(
         child: ErrorRetry(
@@ -136,7 +197,12 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
             ],
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
+            padding: EdgeInsets.fromLTRB(
+              Gap.l,
+              0,
+              Gap.l,
+              Gap.xl + MediaQuery.paddingOf(context).bottom,
+            ),
             sliver: list,
           ),
         ],
@@ -144,47 +210,63 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
     );
   }
 
-  Widget _routineList(List<RoutineRow> rows) => SliverReorderableList(
-    itemCount: rows.length,
-    onReorderStart: (_) => Haptics.success(),
-    onReorder: (from, to) => _onReorder(rows, from, to),
-    proxyDecorator:
-        (child, _, animation) => AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder:
-              (_, child) => Transform.scale(
-                scale: 1 + 0.03 * Curves.easeOut.transform(animation.value),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: Opacity(opacity: 0.92, child: child),
+  Widget _routineList(
+    List<RoutineFolder> folders,
+    List<RoutineSummary> routines,
+  ) {
+    final rows = buildRoutineRows(folders, routines);
+    _trackFolders(folders);
+    _shownRows = rows;
+    return SliverReorderableList(
+      itemCount: rows.length,
+      onReorderStart: (_) => Haptics.success(),
+      onReorder: (from, to) => _onReorder(rows, from, to),
+      proxyDecorator:
+          (child, _, animation) => AnimatedBuilder(
+            animation: animation,
+            child: child,
+            builder:
+                (_, child) => Transform.scale(
+                  scale: 1 + 0.03 * Curves.easeOut.transform(animation.value),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Opacity(opacity: 0.92, child: child),
+                  ),
+                ),
+          ),
+      itemBuilder:
+          (context, i) => switch (rows[i]) {
+            // The gap belongs to the header, so row indexes stay true.
+            FolderHeaderRow(:final folder?, :final count) => Column(
+              key: ValueKey('folder-${folder.id}'),
+              children: [
+                _FolderHeader(folder: folder, count: count),
+                if (_gaps[folder.id] case final gap?) ClosingGap(gap),
+              ],
+            ),
+            FolderHeaderRow(:final count) => _LooseHeader(
+              key: const ValueKey('loose'),
+              count: count,
+            ),
+            EmptyFolderRow(:final folderId) && final row => KeyedSubtree(
+              key: ValueKey('empty-$folderId'),
+              child: _foldable(row, const _EmptyFolder()),
+            ),
+            RoutineItemRow(:final summary) && final row =>
+              ReorderableDelayedDragStartListener(
+                key: ValueKey(summary.routine.id),
+                index: i,
+                child: _foldable(
+                  row,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Gap.s),
+                    child: RoutineCard(summary: summary),
+                  ),
                 ),
               ),
-        ),
-    itemBuilder:
-        (context, i) => switch (rows[i]) {
-          FolderHeaderRow(:final folder?, :final count) => _FolderHeader(
-            key: ValueKey('folder-${folder.id}'),
-            folder: folder,
-            count: count,
-          ),
-          FolderHeaderRow(:final count) => _LooseHeader(
-            key: const ValueKey('loose'),
-            count: count,
-          ),
-          EmptyFolderRow(:final folderId) => _EmptyFolder(
-            key: ValueKey('empty-$folderId'),
-          ),
-          RoutineItemRow(:final summary) => ReorderableDelayedDragStartListener(
-            key: ValueKey(summary.routine.id),
-            index: i,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: Gap.s),
-              child: RoutineCard(summary: summary),
-            ),
-          ),
-        },
-  );
+          },
+    );
+  }
 }
 
 class _QuickButton extends StatelessWidget {
@@ -232,7 +314,7 @@ class _NoRoutines extends StatelessWidget {
 enum _FolderAction { add, rename, reorder, delete }
 
 class _FolderHeader extends ConsumerWidget {
-  const _FolderHeader({super.key, required this.folder, required this.count});
+  const _FolderHeader({required this.folder, required this.count});
 
   final RoutineFolder folder;
   final int count;
@@ -371,7 +453,7 @@ class _LooseHeader extends StatelessWidget {
 }
 
 class _EmptyFolder extends StatelessWidget {
-  const _EmptyFolder({super.key});
+  const _EmptyFolder();
 
   @override
   Widget build(BuildContext context) => Container(

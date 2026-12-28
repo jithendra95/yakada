@@ -12,7 +12,7 @@ Write original text and draw original graphics. Name another product only where 
 | Profile | Activity chart, shortcuts, totals | Statistics; Calendar; Measurements; Monthly report; Settings |
 
 - There is no separate library screen. Exercises open from the picker, routines, workouts, and statistics.
-- The live workout opens as a full-screen sheet above the tabs. Minimise it to a bar above the tab bar.
+- The live workout opens as a full-screen sheet above the tabs. Minimise it to a card that floats above the tab bar.
 - Only one live workout exists at a time.
 
 ## 2. Screens
@@ -34,7 +34,7 @@ Write original text and draw original graphics. Name another product only where 
 |---|---|
 | Set | Shows the working-set number or a type letter. Tap to change type or delete the set |
 | Previous | Shows the matching set from the last session. Tap to copy it into the inputs |
-| Inputs | Weight, reps, time, or distance. Previous or target values appear as placeholders |
+| Inputs | Weight, reps, time, or distance. Values of the last session, or targets, appear as placeholders |
 | RPE | Optional column, enabled in settings. Not offered for duration exercises |
 | Check | Marks the set complete, tints the row, starts the rest timer |
 
@@ -44,14 +44,19 @@ Write original text and draw original graphics. Name another product only where 
 - Block completion when a required value is still missing or reps, time, or distance is zero.
 - Unchecking a set reopens it and cancels the rest timer it started.
 - Swipe a row left to delete it, with undo.
-- **Values carry over**: an empty input shows the value of the nearest earlier set in the same card that has one, typed or checked. One tap on the check accepts it.
-  - Per field, the order is: own value, changed earlier set, target, earlier set, last session, hint of the earlier set.
+- **History fills the inputs**: if the last session has sets of the same kind, an empty input never takes a value of today. The kinds are working (normal and failure), warm-up, and drop.
+  - Per field, the order is: own value, matching set of the last session, target, last set of that kind in the last session.
+  - History wins over the routine's target. The rep range shows only while the reps come from the target.
+  - The previous-values mode decides what counts as history.
+- **Values carry over** only without history: an empty input then shows the value of the nearest earlier set in the same card that has one, typed or checked.
+  - Per field, the order is: own value, changed earlier set, target, earlier set, hint of the earlier set.
   - An earlier set counts as changed once its value differs from its target. A planned 100/95/90 stays intact while you lift as planned.
   - Normal and failure sets share values. Warm-up and drop sets share only with their own type, and never feed a working set.
   - Warm-up and drop sets put their own target first, because their weight changes on purpose. A first drop set without any source shows the working set above.
   - A typed value never changes. Clear the source, and the sets below fall back.
-  - Carried values are hints. The app saves them only when you check the set.
-- A new set copies the plan of the working set above and follows the same order.
+- Placeholders are hints. The app saves them only when you check the set.
+- A new set follows the same order. Without history it also copies the plan of the working set above.
+- Replacing an exercise drops the old targets if the new exercise has history.
 
 **Set types**
 
@@ -69,15 +74,16 @@ Drop and failure sets count as working sets.
 - The running timer shows remaining time, **−15 s**, **+15 s**, and **Skip**.
 - A default duration lives in settings. It does not override exercises with a manually set duration.
 - Store the end timestamp, not a ticking counter, so the timer survives backgrounding.
-- At zero: play the chosen sound twice, vibrate, and pop up the notification if the app is in the background.
+- At zero: play the chosen sound once, vibrate, and pop up the notification if the app is in the background.
 - Android plays the sound as an alarm. It follows the alarm volume, so a phone on silent or vibrate still rings. Volume **Off** mutes it.
+- **Low**, **Normal**, and **High** differ clearly, and all sounds of one level are about equally loud. A change also applies to a running rest.
 - Android also shows the workout notification. iOS has only the alert.
 
 **Workout notification** (Android)
 - One ongoing notification exists while a workout is active. A tap opens the logger.
 - The header shows the workout title and its elapsed time. The rest shows the exercise and the next set.
 - Resting: a large countdown with **−15 s**, **+15 s**, **Skip**.
-- At zero, the same notification pops up as **Rest is over** and counts the time since then. It stays until you act on the next set.
+- At zero, the same notification pops up as **Rest is over**, without a rest time. The workout time stays in the header. The notification stays until you act on the next set.
 - **Complete set** shows between rests if the values of the next set are known.
 - Expand it for the last performance and the buttons.
 - The next set is the superset partner's, then the one below the last checked set, then the next exercise. Warm-ups that were skipped do not count.
@@ -113,21 +119,25 @@ Drop and failure sets count as working sets.
 **Warm-up calculator**
 - Default scheme: 40% × 5, 60% × 5, 80% × 3 of the working weight. Percentages, reps, and set count are editable.
 - Separate rounding steps for barbell and dumbbell exercises. Never go below the bar weight for barbells.
-- Take the working weight from the first normal set, or from its previous value. Preview, then insert above the first normal set.
+- Take the working weight from the first normal set, or from its placeholder. Preview, then insert above the first normal set. The inserted values count as typed, so older warm-ups do not replace them.
 
 **Duration sets**
 - Each set has an inline stopwatch with start and stop. Manual entry also works.
 
 **Live records**
-- When a checked set beats a record, show a short banner and haptic, and put a medal on the set. A setting turns the banner off.
+- When a check beats a record, pulse the row in gold twice, pop a gold medal onto the set, and give a haptic. The medal stays.
+- Play this only on the check that earns the record. With reduced motion, only show the medal.
+- Tell screen readers the kind and value of the record.
+- The "Record highlight" setting turns off the pulse, the pop, the announcement, and the stronger haptic. The medal still shows.
 - Re-evaluate records when you edit or uncheck the set.
-- First-ever performance sets a baseline and shows no banner.
+- First-ever performance sets a baseline and shows no medal.
 
 **Footer**: **Add exercise**, **Workout settings**, **Discard workout**. Discard asks for confirmation.
 
 **Minimised bar**
 - Shows the workout name, elapsed time or rest countdown, a resume tap target, and a discard button.
-- Stays visible on every tab.
+- Floats above the tab bar on every tab, and the page scrolls behind it. The end of each page scrolls clear of it.
+- Slides in when a workout starts and out when it ends.
 
 **Persistence**: save every change to local storage immediately. After a crash or restart, restore the live workout.
 
@@ -152,11 +162,15 @@ Default title: routine name, or a time-of-day label for empty workouts.
 **Routine editor**
 - Name, folder, and exercise cards. Reuse the live logger card without the check and previous columns.
 - Per set: type, target weight, and either fixed reps, a **rep range**, or a time.
-- A new set copies the targets of the set above. A typed target also fills later sets of the same kind that are empty or still equal to the old value.
+- An exercise with history starts with the sets of its last session in any workout: same types, with the values done as targets. Editing one set leaves the others alone.
+- An exercise without history starts with three empty sets. A typed target also fills later sets of the same kind that are empty or still equal to the old value.
+- Replacing an exercise follows the same rule. Without history, the sets stay, and their targets stay if the exercise type is the same.
+- Opening a saved routine never changes its targets.
+- **Add set** copies the targets of the set above.
 - Per exercise: rest duration, superset group, and notes that reappear in each session from this routine.
 - Warn before leaving with unsaved changes.
 
-**Starting a routine**: copy it into a live workout. Targets become placeholders; show the rep range as a hint.
+**Starting a routine**: copy it into a live workout. The values of the last session become placeholders, then the targets. Show the rep range as a hint while the reps come from the target.
 **Save as routine**: available from any past workout.
 **Starter routines**: ship a few original templates (full body, upper/lower, push/pull/legs).
 
@@ -179,7 +193,7 @@ Default title: routine name, or a time-of-day label for empty workouts.
 | How to | Written steps plus muscles worked |
 
 - Chart metrics for weight and reps: heaviest weight, estimated 1RM, best set volume, best session volume, total reps.
-- Set records table: best weight for each rep count. These do not trigger banners or medals.
+- Set records table: best weight for each rep count. These do not trigger highlights or medals.
 - Time ranges: 3 months, year, all time. Tap a point to see its value and date.
 - Write our own instructions. Use simple original muscle graphics, not third-party media.
 
@@ -214,7 +228,7 @@ Default title: routine name, or a time-of-day label for empty workouts.
 |---|---|
 | Units | Weight kg/lb, distance km/mi, body measurements cm/in |
 | Rest timer | Default duration, sound choice, volume level or off, vibration |
-| Workout | Previous-values mode, keep screen awake, RPE, smart superset scrolling, inline stopwatch, live record banner, workout notification (Android), count warm-ups in statistics |
+| Workout | Previous-values mode, keep screen awake, RPE, smart superset scrolling, inline stopwatch, live record highlight, workout notification (Android), count warm-ups in statistics |
 | Calculators | Bars, plates, warm-up scheme, rounding steps |
 | Appearance | System, light, dark; first day of week |
 | Data | Export workouts and measurements as CSV; full JSON backup and restore; import from Hevy; delete all data |
@@ -266,7 +280,7 @@ P0 = first usable release. P1 = full-featured release. P2 = later.
 | History, workout detail, edit, delete | Include | P0 |
 | Units and core settings | Include | P0 |
 | Supersets, smart scrolling, RPE, plate and warm-up calculators | Include | P1 |
-| Record detection, live banner, medals, exercise charts, set records table | Include | P1 |
+| Record detection, live highlight, medals, exercise charts, set records table | Include | P1 |
 | Calendar, streaks, statistics, body chart, monthly report, measurements | Include | P1 |
 | CSV export, JSON backup and restore, import from Hevy | Include | P1 |
 | Starter routines, light and dark themes | Include | P1 |

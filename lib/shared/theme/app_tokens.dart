@@ -20,7 +20,8 @@ abstract final class Radii {
 
 const double minTouchTarget = 48;
 
-/// The palette holds red, black, white, and neutral greys only.
+/// The palette holds red, black, white, and neutral greys, plus gold for
+/// records only.
 ///
 /// Red marks the main action, live state, selection, and progress. It never
 /// marks an error. Errors and destructive actions use an icon, words, and a
@@ -42,6 +43,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.onInk,
     required this.hero,
     required this.setComplete,
+    required this.record,
+    required this.onRecord,
+    required this.recordTint,
   });
 
   /// Shows between full-width panels.
@@ -73,6 +77,14 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   /// Row tint of a checked set.
   final Color setComplete;
+
+  /// Gold for record medals and fills. It reaches a contrast of 3, so do not
+  /// use it for text.
+  final Color record;
+  final Color onRecord;
+
+  /// Row tint at the peak of a record pulse.
+  final Color recordTint;
 
   /// Chart marks that are not selected.
   Color get chartIdle => Color.lerp(textMuted, surface, 0.45)!;
@@ -107,6 +119,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     onInk: Color(0xFF141414),
     hero: Color(0xFF1F1F1F),
     setComplete: Color(0xFF2A1517),
+    record: Color(0xFFF5C043),
+    onRecord: Color(0xFF171717),
+    recordTint: Color(0xFF453508),
   );
 
   static const light = AppTokens(
@@ -124,6 +139,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     onInk: Color(0xFFFFFFFF),
     hero: Color(0xFF1C1C1C),
     setComplete: Color(0xFFFDF0F0),
+    record: Color(0xFFAD7A00),
+    onRecord: Color(0xFFFFFFFF),
+    recordTint: Color(0xFFFFE9B0),
   );
 
   @override
@@ -148,6 +166,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
       onInk: mix(onInk, other.onInk),
       hero: mix(hero, other.hero),
       setComplete: mix(setComplete, other.setComplete),
+      record: mix(record, other.record),
+      onRecord: mix(onRecord, other.onRecord),
+      recordTint: mix(recordTint, other.recordTint),
     );
   }
 }

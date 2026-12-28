@@ -44,6 +44,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   /// Null means the routine or the workout does not exist.
   Future<RoutineDraft?> _loadDraft() async {
     final repository = ref.read(routineRepositoryProvider);
+    final sessions = ref.read(activeWorkoutRepositoryProvider);
     RoutineDetail? detail;
     if (widget.routineId case final id?) {
       detail = await repository.getDetail(id);
@@ -63,7 +64,11 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
         );
       }
     }
-    final draft = RoutineDraft(detail);
+    final done = await loadLastSessions(
+      sessions,
+      detail.exercises.map((e) => e.exercise.id),
+    );
+    final draft = RoutineDraft(detail, done: done.keys);
     if (!mounted) {
       draft.dispose();
       return null;
@@ -169,10 +174,12 @@ class _EditorState extends ConsumerState<_Editor> {
   Future<void> _addExercises() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final repository = ref.read(exerciseRepositoryProvider);
+    final sessions = ref.read(activeWorkoutRepositoryProvider);
     final ids = await pickExercises(context);
     if (ids == null || ids.isEmpty) return;
     final exercises = await repository.getByIds(ids);
-    if (mounted) _draft.addExercises(exercises);
+    final lastSessions = await loadLastSessions(sessions, ids);
+    if (mounted) _draft.addExercises(exercises, lastSessions: lastSessions);
   }
 
   @override

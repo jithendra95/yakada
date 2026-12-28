@@ -48,6 +48,13 @@ class ToggleResult {
 /// What [LiveWorkoutController.undoRemoveSet] needs to bring a set back.
 typedef RemovedSet = ({String exerciseId, int index, WorkoutSet set});
 
+/// What past workouts say about the exercises. `bests` has every requested ID.
+typedef _References =
+    ({
+      Map<String, List<WorkoutSet>> previous,
+      Map<String, ExerciseBests> bests,
+    });
+
 class LiveWorkoutController extends AsyncNotifier<LiveState?> {
   LiveWriteQueue? _queue;
   Map<String, ExerciseBests> _bests = const {};
@@ -120,10 +127,7 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
 
   // References: previous sets, bests, and body weight
 
-  Future<
-    ({Map<String, List<WorkoutSet>> previous, Map<String, ExerciseBests> bests})
-  >
-  _loadReferences(
+  Future<_References> _loadReferences(
     ActiveWorkoutRepository repository,
     Workout workout,
     Iterable<String> exerciseIds,
@@ -139,6 +143,18 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
       bests: await repository.bests(ids),
     );
   }
+
+  /// An exercise that was asked for but has no session loses its old sets. They
+  /// can stay behind when a card is removed and the previous-values mode
+  /// changes.
+  static Map<String, List<WorkoutSet>> _mergePrevious(
+    LiveState live,
+    _References fresh,
+  ) => {
+    for (final MapEntry(:key, :value) in live.previous.entries)
+      if (!fresh.bests.containsKey(key)) key: value,
+    ...fresh.previous,
+  };
 
   /// Reads everything again that other screens can change.
   Future<void> _refreshReferences() async {
@@ -161,11 +177,7 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
         _evaluateAll(
           current.copyWith(
             workout: current.workout.copyWith(bodyWeightKg: () => bodyWeight),
-            previous: {
-              for (final MapEntry(:key, :value) in current.previous.entries)
-                if (!references.bests.containsKey(key)) key: value,
-              ...references.previous,
-            },
+            previous: _mergePrevious(current, references),
           ),
         ),
       );
@@ -373,15 +385,19 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
     _queue!.mark(sets: [setId]);
   }
 
-  /// Adds a normal set. Its placeholders follow the working sets above it, so
-  /// only their plan is copied.
+  /// Adds a normal set. Without history it copies the plan of the working set
+  /// above. With history it has no plan, because a copied one would hide the
+  /// values of the last session.
   String? addSet(String exerciseId) {
     final live = _live;
     final e = live?.exercises[exerciseId];
     if (live == null || e == null) return null;
-    final source = live
-        .setsOf(exerciseId)
-        .lastWhereOrNull((s) => sharesValues(s.type, SetType.normal));
+    final source =
+        live.hasHistory(exerciseId, SetType.normal)
+            ? null
+            : live
+                .setsOf(exerciseId)
+                .lastWhereOrNull((s) => sharesValues(s.type, SetType.normal));
     final set = WorkoutSet(
       id: newId(),
       targets: source?.targets ?? const SetTargets(),
@@ -450,7 +466,8 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
     }
   }
 
-  /// Inserts warm-up sets above the first set that is not a warm-up.
+  /// Inserts warm-up sets above the first set that is not a warm-up. The steps
+  /// become typed values, because older warm-ups win over a target.
   void insertWarmups(String exerciseId, List<SetValues> steps) {
     final live = _live;
     final e = live?.exercises[exerciseId];
@@ -463,6 +480,7 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
         WorkoutSet(
           id: newId(),
           type: SetType.warmup,
+          values: step,
           targets: SetTargets.fromValues(step),
         ),
     ]);
@@ -514,7 +532,7 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
         exerciseOrder: [...current.exerciseOrder, for (final e in added) e.id],
         exercises: {...current.exercises, for (final e in added) e.id: e},
         sets: {...current.sets, for (final s in sets) s.id: s},
-        previous: {...current.previous, ...references.previous},
+        previous: _mergePrevious(current, references),
       ),
     );
     queue!.mark(
@@ -524,7 +542,8 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
   }
 
   /// Swaps the exercise and keeps the set count. A different type clears the
-  /// values and reopens the sets.
+  /// values and reopens the sets. The plan of the old exercise goes where the
+  /// new one has history.
   Future<void> replaceExercise(String id, String newExerciseId) async {
     final live = _live;
     final queue = _queue;
@@ -543,7 +562,7 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
     _bests = {..._bests, ...references.bests};
     var next = current
         .withExercise(old.copyWith(exercise: exercise))
-        .copyWith(previous: {...current.previous, ...references.previous});
+        .copyWith(previous: _mergePrevious(current, references));
     if (exercise.type != old.exercise.type) {
       next = next.copyWith(
         sets: {
@@ -553,6 +572,15 @@ class LiveWorkoutController extends AsyncNotifier<LiveState?> {
         },
       );
       _forgetSets(old.setIds);
+    } else {
+      next = next.copyWith(
+        sets: {
+          ...next.sets,
+          for (final set in next.setsOf(id))
+            if (next.hasHistory(id, set.type))
+              set.id: set.copyWith(targets: const SetTargets()),
+        },
+      );
     }
     _set(_evaluate(_evaluate(next, old.exercise.id), newExerciseId));
     queue!.mark(exercises: [id], sets: old.setIds);

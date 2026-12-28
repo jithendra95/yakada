@@ -222,6 +222,14 @@ class LiveState {
     return index < 0 ? null : matchPrevious(sets, index, last)?.values;
   }
 
+  /// Whether the last session of an exercise card has sets of the kind of
+  /// [type].
+  bool hasHistory(String exerciseId, SetType type) =>
+      previous[exercises[exerciseId]?.exercise.id]?.any(
+        (s) => sharesValues(s.type, type),
+      ) ??
+      false;
+
   final _placeholders = <String, Placeholder>{};
 
   /// What the empty inputs of a set show. A check accepts these values.
@@ -232,7 +240,7 @@ class LiveState {
     final card = setsOf(owner.id);
     final resolved = resolvePlaceholders(card, [
       for (final s in card) previousOf(s.id),
-    ]);
+    ], lastSession: previous[owner.exercise.id] ?? const []);
     for (final (i, set) in card.indexed) {
       _placeholders[set.id] = (
         values: _onlyFields(owner.exercise.type, resolved[i].values),
