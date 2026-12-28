@@ -81,6 +81,15 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      // Android follows the back gesture if the manifest turns it on. Other
+      // Android changes keep the default zoom. iOS keeps its swipe.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       dividerTheme: DividerThemeData(color: t.outline, thickness: 1, space: 1),
       appBarTheme: AppBarTheme(
         backgroundColor: t.bar,

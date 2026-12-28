@@ -15,6 +15,7 @@ import '../sheets/note_sheet.dart';
 import '../sheets/reorder_sheet.dart';
 import '../sheets/superset_sheet.dart';
 import '../sheets/warmup_sheet.dart';
+import 'item_motion.dart';
 import 'set_row.dart';
 
 /// One exercise with its sets. Rebuilds for header changes and when sets come
@@ -70,18 +71,52 @@ class ExerciseCard extends ConsumerWidget {
                   showRpe: showRpe,
                   showCheck: true,
                 ),
-              for (final setId in item.setIds)
-                SetRow(
-                  key: ValueKey(setId),
-                  setId: setId,
-                  exerciseId: exerciseId,
-                  exercise: exercise,
-                ),
+              _SetRows(item: item),
               _AddSetButton(exerciseId: exerciseId),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The rows. A new set grows in, and a removed one closes its gap.
+class _SetRows extends StatefulWidget {
+  const _SetRows({required this.item});
+
+  final LiveExercise item;
+
+  @override
+  State<_SetRows> createState() => _SetRowsState();
+}
+
+class _SetRowsState extends State<_SetRows> {
+  final _motion = ItemMotion();
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = _motion.update(
+      widget.item.setIds,
+      isEnabled: context.motion(Motion.resize) > Duration.zero,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (:id, :gap) in entries)
+          if (gap != null)
+            ClosingGap(gap)
+          else
+            Reveal(
+              key: _motion.keyOf(id),
+              appear: _motion.isEntering(id),
+              child: SetRow(
+                setId: id,
+                exerciseId: widget.item.id,
+                exercise: widget.item.exercise,
+              ),
+            ),
+      ],
     );
   }
 }

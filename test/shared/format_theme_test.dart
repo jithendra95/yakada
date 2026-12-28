@@ -105,12 +105,29 @@ void main() {
             ('red', t.accentText),
           ])
             '$colorName on $surfaceName': (color, surface),
+        'text on recordTint': (t.text, t.recordTint),
+        'muted on recordTint': (t.textMuted, t.recordTint),
         for (var rpe = 6.0; rpe <= 10; rpe += 0.5)
           'rpe $rpe': (t.rpeColor(rpe), t.raised),
       };
       final low = {
         for (final MapEntry(:key, value: (a, b)) in pairs.entries)
           if (_contrast(a, b) < 4.5) key: _contrast(a, b).toStringAsFixed(2),
+      };
+      expect(low, isEmpty);
+    });
+
+    test('$name record medals reach a contrast of 3', () {
+      final low = {
+        for (final (key, a, b) in [
+          ('background', t.record, t.background),
+          ('surface', t.record, t.surface),
+          ('raised', t.record, t.raised),
+          ('setComplete', t.record, t.setComplete),
+          ('recordTint', t.record, t.recordTint),
+          ('onRecord', t.onRecord, t.record),
+        ])
+          if (_contrast(a, b) < 3) key: _contrast(a, b).toStringAsFixed(2),
       };
       expect(low, isEmpty);
     });

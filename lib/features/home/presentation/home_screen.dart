@@ -36,8 +36,10 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: switch (page) {
-        null when history.hasError => ErrorRetry(
-          onRetry: () => ref.invalidate(historyPagerProvider),
+        null when history.hasError => SafeArea(
+          child: ErrorRetry(
+            onRetry: () => ref.invalidate(historyPagerProvider),
+          ),
         ),
         null => const SizedBox.shrink(),
         HistoryPage(items: []) => const FirstRun(),
@@ -98,7 +100,12 @@ class _History extends ConsumerWidget {
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.all(Gap.l),
+            padding: EdgeInsets.fromLTRB(
+              Gap.l,
+              Gap.l,
+              Gap.l,
+              Gap.l + MediaQuery.paddingOf(context).bottom,
+            ),
             // Local pages load within a frame or two, so there is no spinner.
             child:
                 page.failed

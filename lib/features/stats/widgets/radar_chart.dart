@@ -20,61 +20,92 @@ class ShareRadar extends StatelessWidget {
   final Map<MuscleGroup, double>? previous;
   final double height;
 
+  static const _rings = 4;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label:
-        'Radar chart. ${MuscleGroup.values.map((g) => '${g.label}: ${_percent(current[g])}').join(', ')}.',
-    child: RepaintBoundary(
-      child: CustomPaint(
-        size: Size(double.infinity, height),
-        painter: _RadarPainter(
-          current: [for (final g in MuscleGroup.values) current[g] ?? 0],
-          previous:
-              previous == null
-                  ? null
-                  : [for (final g in MuscleGroup.values) previous![g] ?? 0],
-          tokens: context.tokens,
-          labelStyle: context.textStyles.labelMedium!.copyWith(
-            color: context.tokens.text,
-          ),
-          scaleStyle: context.textStyles.labelSmall!.copyWith(
-            color: context.tokens.textMuted,
-          ),
+  Widget build(BuildContext context) {
+    List<double> shares(Map<MuscleGroup, double>? map) => [
+      for (final g in MuscleGroup.values) map?[g] ?? 0,
+    ];
+    final now = shares(current);
+    final before = shares(previous);
+    // Rings on multiples of 5 percent.
+    final highest = [...now, ...before].reduce(max);
+    final limit =
+        max(0.05, (highest / _rings * 20 - 1e-9).ceil() / 20) * _rings;
+    final n = now.length;
+    return Semantics(
+      image: true,
+      label:
+          'Radar chart. ${MuscleGroup.values.map((g) => '${g.label}: ${_percent(current[g])}').join(', ')}.',
+      child: RepaintBoundary(
+        child: TweenAnimationBuilder<List<double>>(
+          // One list, so that the shapes and the scale move together.
+          tween: _ListTween(end: [...now, ...before, limit]),
+          duration: context.motion(Motion.values),
+          curve: Motion.curve,
+          builder:
+              (context, shown, _) => CustomPaint(
+                size: Size(double.infinity, height),
+                painter: _RadarPainter(
+                  current: shown.sublist(0, n),
+                  previous: shown.sublist(n, 2 * n),
+                  limit: shown.last,
+                  limitLabel: '${(limit * 100).round()}%',
+                  tokens: context.tokens,
+                  labelStyle: context.textStyles.labelMedium!.copyWith(
+                    color: context.tokens.text,
+                  ),
+                  scaleStyle: context.textStyles.labelSmall!.copyWith(
+                    color: context.tokens.textMuted,
+                  ),
+                ),
+              ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   static String _percent(double? share) => '${((share ?? 0) * 100).round()}%';
+}
+
+class _ListTween extends Tween<List<double>> {
+  _ListTween({super.end});
+
+  @override
+  List<double> lerp(double t) => [
+    for (final (i, from) in begin!.indexed) from + (end![i] - from) * t,
+  ];
 }
 
 class _RadarPainter extends CustomPainter {
   _RadarPainter({
     required this.current,
     required this.previous,
+    required this.limit,
+    required this.limitLabel,
     required this.tokens,
     required this.labelStyle,
     required this.scaleStyle,
   });
 
   final List<double> current;
-  final List<double>? previous;
+  final List<double> previous;
+
+  /// The share at the outer ring.
+  final double limit;
+  final String limitLabel;
   final AppTokens tokens;
   final TextStyle labelStyle;
   final TextStyle scaleStyle;
 
-  static const _rings = 4;
+  static const _rings = ShareRadar._rings;
 
   @override
   void paint(Canvas canvas, Size size) {
     final n = current.length;
     final centre = size.center(Offset.zero);
     final radius = min(size.height / 2 - 24, size.width / 2 - 72);
-    final highest = [...current, ...?previous].reduce(max);
-    // Rings on multiples of 5 percent.
-    final step = max(0.05, (highest / _rings * 20 - 1e-9).ceil() / 20);
-    final limit = step * _rings;
 
     Offset at(int i, double fraction) {
       final angle = -pi / 2 + 2 * pi * i / n;
@@ -111,8 +142,8 @@ class _RadarPainter extends CustomPainter {
         );
     }
 
-    if (previous case final before? when before.any((v) => v > 0)) {
-      series(before, tokens.textMuted, 0.08);
+    if (previous.any((v) => v > 0)) {
+      series(previous, tokens.textMuted, 0.08);
     }
     if (current.any((v) => v > 0)) {
       series(current, tokens.accent, 0.18);
@@ -142,7 +173,7 @@ class _RadarPainter extends CustomPainter {
     }
     // The scale: the value of the outer ring.
     _layout(
-      '${(limit * 100).round()}%',
+      limitLabel,
       scaleStyle,
     ).paint(canvas, at(0, 1) + const Offset(8, -6));
   }
@@ -156,6 +187,8 @@ class _RadarPainter extends CustomPainter {
   bool shouldRepaint(_RadarPainter old) =>
       !listEquals(old.current, current) ||
       !listEquals(old.previous, previous) ||
+      old.limit != limit ||
+      old.limitLabel != limitLabel ||
       old.tokens != tokens ||
       old.labelStyle != labelStyle;
 }

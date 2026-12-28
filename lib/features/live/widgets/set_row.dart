@@ -9,7 +9,6 @@ import '../../../core/haptics.dart';
 import '../../../data/providers.dart';
 import '../../../domain/domain.dart';
 import '../../../shared/shared.dart';
-import '../application/live_events.dart';
 import '../application/live_workout_controller.dart';
 import '../application/stopwatch_controller.dart';
 import 'live_scope.dart';
@@ -44,8 +43,18 @@ class SetRow extends ConsumerStatefulWidget {
   ConsumerState<SetRow> createState() => _SetRowState();
 }
 
-class _SetRowState extends ConsumerState<SetRow> {
+class _SetRowState extends ConsumerState<SetRow>
+    with SingleTickerProviderStateMixin {
   SetField? _invalid;
+
+  /// Runs once per record that a check earns. Most rows never create it.
+  AnimationController? _record;
+
+  @override
+  void dispose() {
+    _record?.dispose();
+    super.dispose();
+  }
 
   LiveWorkoutController get _controller =>
       ref.read(liveWorkoutProvider.notifier);
@@ -58,6 +67,7 @@ class _SetRowState extends ConsumerState<SetRow> {
         return;
       case ToggleStatus.reopened:
         Haptics.selection();
+        _record?.value = 1;
         setState(() => _invalid = null);
       case ToggleStatus.invalid:
         Haptics.error();
@@ -81,15 +91,28 @@ class _SetRowState extends ConsumerState<SetRow> {
   }
 
   void _celebrate(List<RecordHit> records) {
+    // The stored name of the setting is older than the highlight.
     if (records.isEmpty || !ref.read(settingsProvider).liveRecordBanner) {
       Haptics.success();
       return;
     }
     Haptics.celebrate();
-    ref.read(liveEventProvider.notifier).state = RecordEvent(
-      exerciseName: widget.exercise.name,
-      hits: records,
+    final format = ref.read(formattersProvider);
+    final values = records.map(
+      (h) => '${h.kind.label} ${format.record(h.kind, h.value)}',
     );
+    SemanticsService.announce(
+      '${records.length == 1 ? 'New record' : '${records.length} new records'}. '
+      '${widget.exercise.name}: ${values.join(', ')}',
+      Directionality.of(context),
+    );
+    final duration = context.motion(900);
+    if (duration == Duration.zero) return;
+    setState(() {
+      (_record ??= AnimationController(vsync: this))
+        ..duration = duration
+        ..forward(from: 0);
+    });
   }
 
   void _scrollToPartner(LiveScope scope) {
@@ -165,71 +188,141 @@ class _SetRowState extends ConsumerState<SetRow> {
       },
       onDismissed: (_) => _remove(),
       background: const DeleteBackground(),
-      child: AnimatedContainer(
-        duration: context.motion(220),
-        curve: Curves.easeOut,
-        color: view.isCompleted ? tokens.setComplete : tokens.surface,
-        child: SetGrid(
-          type: type,
-          badge: SetTypeBadge(
-            type: view.type,
-            number: view.number,
-            onTap: () => _chooseType(view.type),
-          ),
-          previous: _PreviousCell(
-            text: switch (view.previous) {
-              null => null,
-              final values => ref
-                  .watch(formattersProvider)
-                  .setLine(type, values),
+      // The record pulse repaints this row only.
+      child: RepaintBoundary(
+        child: AnimatedContainer(
+          duration: context.motion(220),
+          curve: Curves.easeOut,
+          color: view.isCompleted ? tokens.setComplete : tokens.surface,
+          child: CustomPaint(
+            painter: switch (_record) {
+              final record? when view.isCompleted => RecordPulsePainter(
+                record,
+                tokens.recordTint,
+              ),
+              _ => null,
             },
-            medals: view.medals,
-            onTap: () {
-              Haptics.selection();
-              setState(() => _invalid = null);
-              _controller.copyPrevious(widget.setId);
-            },
-          ),
-          fields: [
-            for (final field in type.fields)
-              _SetInput(
-                key: ValueKey(field),
-                setId: widget.setId,
-                field: field,
-                shortDistance: type == ExerciseType.weightDistance,
-                hasError: _invalid == field,
-                isCompleted: view.isCompleted,
-                hasOwnColumn: type.fields.length > 1,
-                onEdited: () {
-                  if (_invalid != null) setState(() => _invalid = null);
+            child: SetGrid(
+              type: type,
+              badge: SetTypeBadge(
+                type: view.type,
+                number: view.number,
+                onTap: () => _chooseType(view.type),
+              ),
+              previous: _PreviousCell(
+                text: switch (view.previous) {
+                  null => null,
+                  final values => ref
+                      .watch(formattersProvider)
+                      .setLine(type, values),
+                },
+                medals: view.medals,
+                pop: _record,
+                onTap: () {
+                  Haptics.selection();
+                  setState(() => _invalid = null);
+                  _controller.copyPrevious(widget.setId);
                 },
               ),
-          ],
-          rpe:
-              showRpe
-                  ? _RpeButton(rpe: view.rpe, onTap: () => _chooseRpe(view.rpe))
-                  : hasStopwatchColumn(type, isEnabled: showStopwatch)
-                  ? _StopwatchButton(
+              fields: [
+                for (final field in type.fields)
+                  _SetInput(
+                    key: ValueKey(field),
                     setId: widget.setId,
-                    isHidden: view.isCompleted,
-                  )
-                  : null,
-          check: _CheckButton(isChecked: view.isCompleted, onTap: _toggle),
+                    field: field,
+                    shortDistance: type == ExerciseType.weightDistance,
+                    hasError: _invalid == field,
+                    isCompleted: view.isCompleted,
+                    hasOwnColumn: type.fields.length > 1,
+                    onEdited: () {
+                      if (_invalid != null) setState(() => _invalid = null);
+                    },
+                  ),
+              ],
+              rpe:
+                  showRpe
+                      ? _RpeButton(
+                        rpe: view.rpe,
+                        onTap: () => _chooseRpe(view.rpe),
+                      )
+                      : hasStopwatchColumn(type, isEnabled: showStopwatch)
+                      ? _StopwatchButton(
+                        setId: widget.setId,
+                        isHidden: view.isCompleted,
+                      )
+                      : null,
+              check: _CheckButton(isChecked: view.isCompleted, onTap: _toggle),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
+/// Tints a row in soft pulses. It listens to [progress], so no widget rebuilds.
+@visibleForTesting
+class RecordPulsePainter extends CustomPainter {
+  RecordPulsePainter(this.progress, this.color) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Color color;
+
+  /// Two pulses in 900 ms. More than three per second can trigger seizures.
+  static const _pulses = 2;
+
+  /// From 0 to 1. Zero at the start and at the end.
+  double get strength =>
+      progress.isCompleted
+          ? 0
+          : pow(sin(progress.value * _pulses * pi), 2).toDouble();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (strength == 0) return;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = color.withValues(alpha: strength),
+    );
+  }
+
+  @override
+  bool shouldRepaint(RecordPulsePainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// Grows its child past full size and back while it fades in.
+class _MedalPop extends StatelessWidget {
+  const _MedalPop({required this.progress, required this.child});
+
+  final Animation<double> progress;
+  final Widget child;
+
+  static final _scale = Tween<double>(begin: 0.2, end: 1).chain(
+    CurveTween(curve: const Interval(0, 0.45, curve: Curves.easeOutBack)),
+  );
+  static final _opacity = CurveTween(curve: const Interval(0, 0.2));
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: progress.drive(_opacity),
+    child: ScaleTransition(scale: progress.drive(_scale), child: child),
+  );
+}
+
 class _PreviousCell extends StatelessWidget {
   const _PreviousCell({
     required this.text,
     required this.medals,
+    required this.pop,
     required this.onTap,
   });
 
   final String? text;
   final Set<RecordKind> medals;
+
+  /// Animates the medal. Null until a check earns a record.
+  final Animation<double>? pop;
   final VoidCallback onTap;
 
   @override
@@ -265,7 +358,14 @@ class _PreviousCell extends StatelessWidget {
           ),
         ),
       ),
-      if (medals.isNotEmpty) RecordMedal(kinds: medals),
+      if (medals.isNotEmpty)
+        switch (pop) {
+          null => RecordMedal(kinds: medals),
+          final pop => _MedalPop(
+            progress: pop,
+            child: RecordMedal(kinds: medals),
+          ),
+        },
     ],
   );
 }
@@ -316,15 +416,56 @@ class _RpeButton extends StatelessWidget {
   }
 }
 
-class _CheckButton extends StatelessWidget {
+class _CheckButton extends StatefulWidget {
   const _CheckButton({required this.isChecked, required this.onTap});
 
   final bool isChecked;
   final VoidCallback onTap;
 
   @override
+  State<_CheckButton> createState() => _CheckButtonState();
+}
+
+class _CheckButtonState extends State<_CheckButton>
+    with SingleTickerProviderStateMixin {
+  static final _press = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1, end: 0.8), weight: 1),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0.8,
+        end: 1,
+      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      weight: 3,
+    ),
+  ]);
+
+  late final _pop = AnimationController(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(_CheckButton old) {
+    super.didUpdateWidget(old);
+    if (old.isChecked == widget.isChecked) return;
+    final duration = context.motion(260);
+    if (!widget.isChecked || duration == Duration.zero) {
+      _pop.value = 1;
+    } else {
+      _pop
+        ..duration = duration
+        ..forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final isChecked = widget.isChecked;
+    final onTap = widget.onTap;
     return Semantics(
       checked: isChecked,
       label: 'Set complete',
@@ -337,15 +478,8 @@ class _CheckButton extends StatelessWidget {
           width: minTouchTarget,
           height: 48,
           child: Center(
-            child: TweenAnimationBuilder<double>(
-              // Springs once per check.
-              key: ValueKey(isChecked),
-              tween: Tween(begin: 0.8, end: 1),
-              duration: context.motion(260),
-              curve: Curves.easeOutBack,
-              builder:
-                  (_, scale, child) =>
-                      Transform.scale(scale: scale, child: child),
+            child: ScaleTransition(
+              scale: _pop.drive(_press),
               child: Container(
                 width: 28,
                 height: 28,

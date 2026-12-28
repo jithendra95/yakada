@@ -185,6 +185,35 @@ void main() {
     expect(find.text('62.5'), findsOneWidget);
   });
 
+  testWidgets('an exercise with history fills in its last session', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      initialLocation: Routes.workout,
+      prepare:
+          (env) => env.logWorkout([
+            makeItem(squat, [
+              makeSet(kg: 101, reps: 5),
+              makeSet(kg: 102, reps: 4),
+            ]),
+          ]),
+    );
+    await tester.tap(find.text('New routine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add exercises'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ExerciseTile, squat.name).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1 exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MetricInputField), findsNWidgets(4));
+    await tester.enterText(find.byType(MetricInputField).first, '120');
+    await tester.pumpAndSettle();
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('102'), findsOneWidget);
+  });
+
   testWidgets('unknown IDs show a not-found state', (tester) async {
     for (final (path, text) in [
       (Routes.routine('nope'), 'Routine not found'),
@@ -262,6 +291,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Block (1)'), findsNothing);
     expect(find.byType(RoutineCard), findsOneWidget);
+  });
+
+  testWidgets('a folder opens and closes smoothly', (tester) async {
+    await pumpApp(
+      tester,
+      initialLocation: Routes.workout,
+      prepare: (env) async {
+        final folder = await env.routines.createFolder('Block');
+        await env.routines.save(makeRoutine({bench: 1}, folderId: folder));
+      },
+    );
+    useMotion(tester);
+    await tester.pumpAndSettle();
+    double below() => tester.getTopLeft(find.text('No folder (0)')).dy;
+    Future<void> toggle() async {
+      final start = below();
+      await tester.tap(find.text('Block (1)'));
+      // The database answers after some event turns.
+      for (var i = 0; i < 40 && below() == start; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    final open = below();
+    await toggle();
+    final closing = below();
+    expect(find.byType(RoutineCard), findsNothing);
+    await tester.pumpAndSettle();
+    final closed = below();
+    expect(closing, inExclusiveRange(closed, open));
+    await toggle();
+    expect(below(), inExclusiveRange(closed, open));
+    await tester.pumpAndSettle();
+    expect(below(), open);
   });
 
   testWidgets('a starter routine can be previewed and saved twice', (
