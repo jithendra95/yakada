@@ -4,11 +4,26 @@ import 'package:flutter/foundation.dart';
 import '../../../core/ids.dart';
 import '../../../domain/domain.dart';
 
+/// The sets of the last session per exercise ID. Empty if the query fails, so
+/// the editor then treats each exercise as new.
+Future<Map<String, List<WorkoutSet>>> loadLastSessions(
+  ActiveWorkoutRepository repository,
+  Iterable<String> exerciseIds,
+) async {
+  try {
+    return await repository.previousSets(exerciseIds.toSet().toList());
+  } catch (_) {
+    return const {};
+  }
+}
+
 /// The routine in the editor. Listeners hear about structural changes only.
 /// Typed values update [detail] silently, because each input owns its text.
 class RoutineDraft extends ChangeNotifier {
-  RoutineDraft(this._detail)
-    : _original = _clean(_detail),
+  /// [done] holds the library IDs of exercises with history.
+  RoutineDraft(this._detail, {Iterable<String> done = const []})
+    : _done = {...done},
+      _original = _clean(_detail),
       _ranges = {
         for (final e in _detail.exercises)
           if (e.sets.any((s) => s.targets.hasRepRange)) e.id,
@@ -16,6 +31,10 @@ class RoutineDraft extends ChangeNotifier {
 
   final RoutineDetail _original;
   RoutineDetail _detail;
+
+  /// Library IDs of exercises with history. Their sets already have values from
+  /// a real session, so an edit changes one set only.
+  final Set<String> _done;
 
   /// Exercises that show two inputs for reps.
   final Set<String> _ranges;
@@ -104,20 +123,50 @@ class RoutineDraft extends ChangeNotifier {
 
   // Exercises
 
-  void addExercises(List<Exercise> added) => _setExercises([
+  /// Repeats the [lastSessions] of the exercises, by library ID. An exercise
+  /// without one gets three empty sets.
+  void addExercises(
+    List<Exercise> added, {
+    Map<String, List<WorkoutSet>> lastSessions = const {},
+  }) => _setExercises([
     ...exercises,
     for (final e in added)
       RoutineExercise(
         id: newId(),
         exercise: e,
-        sets: [for (var i = 0; i < 3; i++) RoutineSet(id: newId())],
+        sets:
+            _repeat(e, lastSessions[e.id]) ??
+            [for (var i = 0; i < 3; i++) RoutineSet(id: newId())],
       ),
   ]);
 
-  /// Keeps the number and types of sets. Clears the targets if the exercise
-  /// type differs, because the same input can mean another thing.
-  void replaceExercise(String id, Exercise by) => _updateExercise(id, (e) {
-    if (!by.type.hasReps) _ranges.remove(id);
+  /// Null without a session.
+  List<RoutineSet>? _repeat(Exercise e, List<WorkoutSet>? session) {
+    if (session == null || session.isEmpty) return null;
+    _done.add(e.id);
+    return [
+      for (final s in session)
+        RoutineSet(
+          id: newId(),
+          type: s.type,
+          targets: SetTargets.fromValues(s.values),
+        ),
+    ];
+  }
+
+  /// Repeats the [lastSession] of the new exercise. Without one, it keeps the
+  /// number and types of sets, and clears the targets if the exercise type
+  /// differs, because the same input can mean another thing.
+  void replaceExercise(
+    String id,
+    Exercise by, {
+    List<WorkoutSet>? lastSession,
+  }) => _updateExercise(id, (e) {
+    if (e.exercise.id == by.id) return e.copyWith(exercise: by);
+    final repeated = _repeat(by, lastSession);
+    // A past session has fixed reps.
+    if (repeated != null || !by.type.hasReps) _ranges.remove(id);
+    if (repeated != null) return e.copyWith(exercise: by, sets: repeated);
     return e.copyWith(
       exercise: by,
       sets:
@@ -236,6 +285,10 @@ class RoutineDraft extends ChangeNotifier {
     _updateSets(id, (sets) => [...sets]..removeAt(index));
     return () => _updateExercise(id, (e) {
       if (e.sets.any((s) => s.id == setId)) return e;
+      // A replacement brought its own sets, so the old one has no place.
+      if (e.exercise.id != owner.exercise.id && _done.contains(e.exercise.id)) {
+        return e;
+      }
       final set =
           e.exercise.type == owner.exercise.type ? removed : _cleared(removed);
       return e.copyWith(
@@ -256,8 +309,8 @@ class RoutineDraft extends ChangeNotifier {
   Set<String> _followers = const {};
   (String setId, Object input)? _edited;
 
-  /// Changes one input. Later sets of the same kind follow if their value is
-  /// empty or equal to the old one.
+  /// Changes one input. If the exercise has no history, later sets of the same
+  /// kind follow while their value is empty or equal to the old one.
   void _edit(
     String id,
     String setId,
@@ -265,7 +318,9 @@ class RoutineDraft extends ChangeNotifier {
     required num? Function(SetTargets) read,
     required SetTargets Function(SetTargets) write,
   }) {
-    final sets = exercises.firstWhere((e) => e.id == id).sets;
+    final RoutineExercise(:exercise, :sets) = exercises.firstWhere(
+      (e) => e.id == id,
+    );
     final index = sets.indexWhere((s) => s.id == setId);
     final edited = sets[index];
     if (_edited != (setId, input)) {
@@ -273,7 +328,8 @@ class RoutineDraft extends ChangeNotifier {
       _edited = (setId, input);
       _followers = {
         for (final s in sets.skip(index + 1))
-          if (sharesValues(s.type, edited.type) &&
+          if (!_done.contains(exercise.id) &&
+              sharesValues(s.type, edited.type) &&
               (read(s.targets) == null || read(s.targets) == old))
             s.id,
       };
