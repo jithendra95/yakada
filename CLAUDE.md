@@ -14,18 +14,21 @@ Local-only Flutter workout tracker for Android and iOS. No accounts, network cal
 
 The code lives at `github.com/jithendra95/yakada`, which is public. Changes reach `main` only through pull requests.
 
-- A request to change the app means the whole path: branch, build, prove, commit, push, and open the pull request. Follow the `work` skill, and do not ask before each step.
+- A request to change the app means the whole path: branch, build, prove, open the pull request, review it, and merge it. Follow the `work` skill, and do not ask before each step.
 - Stop before the pull request if the user asks for a question, a review, a plan, or a local change only.
-- Never commit to `main`, force-push, merge, release, or delete a branch unless the user asks for it.
+- Merge only with `tool/merge_pr.sh`. It needs passing tests and a passing review of the latest commit by an agent that did not write the change.
+- The user merges changes to protected files: skills, `CLAUDE.md`, `tool/`, `.github/`, the schema, backups, `android/`, `ios/`, and packages. The script holds these back. Never work around it.
+- Never commit to `main`, force-push, release, or delete a branch unless the user asks for it.
 - Run `tool/check.sh --fast` and the affected tests before each commit. Run `tool/pr_gate.sh` before each push.
 - Report what you ran and what you saw. Say plainly what nobody has tested.
 - If the user corrects the same thing twice, propose a test, a script check, or a skill edit that prevents it.
 
 | Skill | Use it to |
 |---|---|
-| `work` | Take a change from request to pull request |
+| `work` | Take a change from request to merge |
 | `verify` | Run the checks and draw the screens |
 | `challenge` | Try to break a risky change |
 | `open-pr` | Commit, check, push, and open the pull request |
-| `tend-pr` | Fix checks, comments, and conflicts, and clean up after a merge |
+| `review-pr` | Review a pull request with a fresh agent and post the verdict |
+| `tend-pr` | Fix checks, comments, and conflicts, then merge and clean up |
 | `change-schema`, `add-exercises`, `build-apk` | Follow the steps for that area |

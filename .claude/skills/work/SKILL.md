@@ -1,9 +1,9 @@
 ---
 name: work
-description: Take a Yakada change from request to an open pull request without stopping. Use when asked to build, fix, change, or refactor something in the app, or to run a task end to end. Not for questions, reviews, or changes the user wants left uncommitted.
+description: Take a Yakada change from request to a reviewed and merged pull request without stopping. Use when asked to build, fix, change, or refactor something in the app, or to run a task end to end. Not for questions, reviews, or changes the user wants left uncommitted.
 ---
 
-You own the result. The pull request is the end of the task, and the user merges it.
+You own the result until the pull request merges, or until it waits for the user with a stated reason.
 
 ## 1. Frame
 
@@ -39,8 +39,9 @@ Build on another open branch only if you need its code. Then use that branch as 
 ## 4. Ship
 
 1. Follow the `open-pr` skill.
-2. Follow the `tend-pr` skill once, to read the checks.
-3. Report the pull request link, what you proved, and what nobody has tested. Name any choice the user may want to reverse.
+2. Follow the `review-pr` skill while the checks run.
+3. Follow the `tend-pr` skill for failed checks and for the merge.
+4. Report the pull request link, whether it merged, what you proved, and what nobody has tested. Name any choice the user may want to reverse.
 
 ## When to stop and ask
 
@@ -48,7 +49,7 @@ Decide for yourself if a later commit can undo the choice. Ask only about:
 
 - a product choice that the docs and the code do not settle
 - lost user data, a new permission, a network call, or a new package
-- a merge, a release, a force-push, or a deleted branch
+- a merge that `tool/merge_pr.sh` refuses, a release, a force-push, or a deleted branch
 
 If three fixes fail the same check, stop editing. Write down what they all assume, and test that.
 
