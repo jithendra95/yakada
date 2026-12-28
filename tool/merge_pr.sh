@@ -41,7 +41,7 @@ head=$(field .headRefOid)
 [ "$(field '[.statusCheckRollup[] | select(.__typename == "CheckRun" and .name == "test")] | max_by(.startedAt) | .conclusion')" = SUCCESS ] ||
   hold "The latest test check has not passed on $head."
 [ "$(field .mergeStateStatus)" = CLEAN ] ||
-  hold "GitHub reports $(field .mergeStateStatus). Look for a conflict, an open comment thread, or a missing check. Run this again after UNKNOWN."
+  hold "GitHub reports $(field .mergeStateStatus). Look for a conflict, an open comment thread, or a missing check. BEHIND means that the main ruleset requires up-to-date branches again. Run this again after UNKNOWN."
 
 files=$(gh api --paginate "repos/{owner}/{repo}/pulls/$pr/files" --jq '.[] | .filename, (.previous_filename // empty)')
 [ -n "$files" ] || hold "Could not read the changed files."
