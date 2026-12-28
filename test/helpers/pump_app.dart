@@ -24,6 +24,12 @@ Future<TestEnv> _prepare(
   return TestEnv.create(settings: settings, overrides: overrides);
 }
 
+/// Turns animations on after [pumpApp]. An exercise demo loops, so
+/// `pumpAndSettle` ends only on screens without one.
+void useMotion(WidgetTester tester) =>
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+
 /// Sends the app to the background and back.
 void resumeApp() {
   for (final state in const [

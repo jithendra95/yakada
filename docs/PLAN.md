@@ -277,7 +277,7 @@ Supporting types, in `domain/models`:
 
 ## 5. Routes
 
-Three `StatefulShellRoute.indexedStack` branches hold only the tab roots. Every other route is top level on the root navigator, so it opens from any tab or from the live workout. Pass IDs only, never `extra`.
+Three `StatefulShellRoute` branches, stacked by `TabFade`, hold only the tab roots. Every other route is top level on the root navigator, so it opens from any tab or from the live workout. Pass IDs only, never `extra`.
 
 | Path | Screen | Pop result |
 |---|---|---|
@@ -392,9 +392,29 @@ The palette holds red, black, white, and neutral greys only.
 - `tool/subset_fonts.py` cuts the four Inter files from the official variable font. Flutter 3.29 does not map `fontWeight` to a variable font.
 - `tool/generate_icons.py` draws the launcher icons in the same red, black, and white.
 
+**Motion** (`lib/shared/theme/motion.dart`)
+
+| What moves | How |
+|---|---|
+| New set, warm-up, or exercise in the logger | `Reveal` grows it in. `ItemMotion` finds what is new |
+| Removed set or exercise | `ClosingGap` closes the space. A swiped row closes itself first |
+| Rest dock | Slides in and out. The keyboard bar replaces it at once |
+| Routine folder | Its routines grow in. The header closes the gap |
+| Volume in the logger header | Counts to the new total |
+| Line and bar charts | Rise once. They rise again if the number of points changes, otherwise each point moves |
+| Meter bars and the radar | Move to new values, but not on first show |
+| `HeldAsync` | Fades the first data in after a wait |
+| Tabs | The chosen tab fades in. `TabFade` keeps every tab alive |
+| Pages | Zoom on Android, slide and swipe back on iOS. The Android back gesture preview also needs `enableOnBackInvokedCallback` in the manifest |
+
+- Use `context.motion(Motion.x)` for each duration. It gives zero with reduced motion.
+- Animate a change that the user makes. Never animate a restored list or an item that scrolls into view.
+- Keep the widget tree in the same shape during and after an animation, or a row loses its text and focus.
+- Animate one card or row, never the whole list. Fade a list only for a moment.
+
 **Widgets**
 - Set editing: `SetGrid` (column widths by `ExerciseType`), `MetricInputField({required SetField field, required num? canonicalValue, required num? placeholder, required ValueChanged<num?> onChanged, FocusNode? focusNode})` (unit-aware, canonical in and out), `SetTypeBadge`, `SupersetFrame`, `DeleteBackground`, `showSetTypeSheet`, `showRpeSheet`, `showDurationPicker`
-- General: `Panel`, `InkBlock`, `AppCard`, `TabAppBar`, `FilterBar`, `SheetHeader`, `SheetTitle`, `SectionHeader`, `ListLabel`, `StatTile`, `EmptyState`, `ErrorRetry`, `ExerciseThumbnail`, `ExerciseTile`, `ExerciseSetsLine`, `ExerciseHero`, `MuscleChip`, `FilterChipRow`, `PrimaryButton` (`red`, `ink`, `quiet`), `confirmDialog`, `showActionSheet`, `RecordMedal`, `SimpleLineChart(points, formatter, onTap)`, `SimpleBarChart`
+- General: `Panel`, `InkBlock`, `AppCard`, `TabAppBar`, `FilterBar`, `SheetHeader`, `SheetTitle`, `SectionHeader`, `ListLabel`, `StatTile`, `EmptyState`, `ErrorRetry`, `ExerciseThumbnail`, `ExerciseTile`, `ExerciseSetsLine`, `ExerciseHero`, `MuscleChip`, `Reveal`, `ClosingGap`, `FilterChipRow`, `PrimaryButton` (`red`, `ink`, `quiet`), `confirmDialog`, `showActionSheet`, `RecordMedal`, `SimpleLineChart(points, formatter, onTap)`, `SimpleBarChart`
 - `BodyMap({required Map<Muscle,double> intensity, bool compact = false})`, intensity 0..1, front and back, original `CustomPainter` paths
 - `Formatters` from `formattersProvider` (units and locale): `weight`, `volume`, `distance`, `length`, `duration`, `date`, `setLine`
 
