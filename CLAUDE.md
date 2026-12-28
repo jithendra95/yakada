@@ -17,7 +17,7 @@ The code lives at `github.com/jithendra95/yakada`, which is public. Changes reac
 - A request to change the app means the whole path: branch, build, prove, open the pull request, review it, and merge it. Follow the `work` skill, and do not ask before each step.
 - Stop before the pull request if the user asks for a question, a review, a plan, or a local change only.
 - Merge only with `tool/merge_pr.sh`. It needs passing tests and a passing review of the latest commit by an agent that did not write the change.
-- The user merges changes to protected files: skills, `CLAUDE.md`, `tool/`, `.github/`, the schema, backups, `android/`, `ios/`, and packages. The script holds these back. Never work around it.
+- The user merges changes to protected files: skills, `CLAUDE.md`, `tool/`, `.github/`, the schema, backups, `android/`, `ios/`, packages, and the analyzer and architecture rules. The script holds these back. Never work around it.
 - Never commit to `main`, force-push, release, or delete a branch unless the user asks for it.
 - Run `tool/check.sh --fast` and the affected tests before each commit. Run `tool/pr_gate.sh` before each push.
 - Report what you ran and what you saw. Say plainly what nobody has tested.
