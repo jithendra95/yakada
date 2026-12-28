@@ -6,6 +6,8 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- New sets and exercises slide open, and deleted ones close smoothly. The rest timer slides in and out.
+- Tabs fade when you switch, routine folders open and close smoothly, and charts and the volume total move to new values. Nothing moves if you reduce motion on your phone.
 - A new record pulses the set row in gold and pops a medal onto it. It replaces the banner at the top, and the setting is now called "Record highlight".
 - Record medals are gold on every screen.
 - The active workout floats as a card above the tab bar. It slides in and out, and pages scroll behind it.

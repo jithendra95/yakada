@@ -30,6 +30,7 @@ import '../features/stats/presentation/muscle_sets_screen.dart';
 import '../features/stats/presentation/stats_screen.dart';
 import 'routes.dart';
 import 'shell_scaffold.dart';
+import 'tab_fade.dart';
 
 GoRouter createRouter({String initialLocation = Routes.home}) {
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -59,9 +60,12 @@ GoRouter createRouter({String initialLocation = Routes.home}) {
     // Unknown paths can only come from outside the app.
     onException: (_, _, router) => router.go(Routes.home),
     routes: [
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         parentNavigatorKey: rootKey,
         builder: (_, _, shell) => ShellScaffold(shell: shell),
+        navigatorContainerBuilder:
+            (_, shell, tabs) =>
+                TabFade(currentIndex: shell.currentIndex, children: tabs),
         branches: [
           tab(Routes.home, const HomeScreen()),
           tab(Routes.workout, const WorkoutTabScreen()),

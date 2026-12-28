@@ -70,7 +70,10 @@ class MeterBar extends StatelessWidget {
       height: height,
       color: context.tokens.raised,
       alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
+      child: AnimatedFractionallySizedBox(
+        duration: context.motion(Motion.values),
+        curve: Motion.curve,
+        alignment: Alignment.centerLeft,
         widthFactor: fraction.clamp(0, 1),
         child: DecoratedBox(
           decoration: BoxDecoration(

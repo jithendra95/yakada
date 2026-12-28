@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/stats.dart';
 import '../format/formatters.dart';
 import '../theme/app_tokens.dart';
+import '../theme/motion.dart';
 
 /// A round axis range with about [ticks] steps that covers both values.
 ({double min, double max, double step}) niceScale(
@@ -93,6 +94,75 @@ class _NoData extends StatelessWidget {
   );
 }
 
+/// Lets a chart rise from its base on first show, and again if its number of
+/// points changes. With the same number, each point moves to its new value.
+class _Rise extends StatefulWidget {
+  const _Rise({required this.count, required this.builder});
+
+  final int count;
+
+  /// Gets the height from 0 to 1, and the time to move to other values.
+  final Widget Function(double height, Duration move) builder;
+
+  @override
+  State<_Rise> createState() => _RiseState();
+}
+
+class _RiseState extends State<_Rise>
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  late final _controller = AnimationController(vsync: this);
+  bool _isStarted = false;
+
+  /// Otherwise a chart that scrolls back into view rises again.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isStarted) return;
+    _isStarted = true;
+    _run();
+  }
+
+  @override
+  void didUpdateWidget(_Rise old) {
+    super.didUpdateWidget(old);
+    if (widget.count != old.count) _run();
+  }
+
+  void _run() {
+    final duration = context.motion(Motion.values);
+    if (duration == Duration.zero) {
+      _controller.value = 1;
+      return;
+    }
+    _controller
+      ..value = 0
+      ..animateTo(1, duration: duration, curve: Motion.curve);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final move = context.motion(Motion.values);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder:
+          (_, _) => widget.builder(
+            _controller.value,
+            _controller.isCompleted ? move : Duration.zero,
+          ),
+    );
+  }
+}
+
 /// One series over time. Touch a point to see its value and date.
 class SimpleLineChart extends ConsumerWidget {
   const SimpleLineChart({
@@ -116,11 +186,16 @@ class SimpleLineChart extends ConsumerWidget {
     final format = ref.watch(formattersProvider);
     final values = points.map((p) => p.value);
     final scale = niceScale(values.reduce(min), values.reduce(max));
-    final spots = [
+    List<FlSpot> spotsAt(double height) => [
       for (final p in points)
-        FlSpot(p.date.millisecondsSinceEpoch.toDouble(), p.value),
+        FlSpot(
+          p.date.millisecondsSinceEpoch.toDouble(),
+          scale.min + (p.value - scale.min) * height,
+        ),
     ];
-    final isSingle = spots.first.x == spots.last.x;
+    final first = points.first.date.millisecondsSinceEpoch.toDouble();
+    final last = points.last.date.millisecondsSinceEpoch.toDouble();
+    final isSingle = first == last;
     const day = Duration.millisecondsPerDay;
 
     return Semantics(
@@ -132,79 +207,87 @@ class SimpleLineChart extends ConsumerWidget {
         children: [
           SizedBox(
             height: height,
-            child: LineChart(
-              duration: Duration.zero,
-              LineChartData(
-                minX: isSingle ? spots.first.x - day : spots.first.x,
-                maxX: isSingle ? spots.last.x + day : spots.last.x,
-                minY: scale.min,
-                maxY: scale.max,
-                gridData: _grid(context, scale.step),
-                borderData: FlBorderData(show: false),
-                titlesData: _titles(
-                  context,
-                  step: scale.step,
-                  formatter: formatter,
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    color: tokens.accent,
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    isStrokeJoinRound: true,
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: tokens.accent.withValues(alpha: 0.1),
+            child: _Rise(
+              count: points.length,
+              builder: (height, move) {
+                final spots = spotsAt(height);
+                return LineChart(
+                  duration: move,
+                  curve: Motion.curve,
+                  LineChartData(
+                    minX: isSingle ? first - day : first,
+                    maxX: isSingle ? last + day : last,
+                    minY: scale.min,
+                    maxY: scale.max,
+                    gridData: _grid(context, scale.step),
+                    borderData: FlBorderData(show: false),
+                    titlesData: _titles(
+                      context,
+                      step: scale.step,
+                      formatter: formatter,
                     ),
-                    dotData: FlDotData(
-                      // Many dots hide the line, so then mark the last one only.
-                      checkToShowDot:
-                          (spot, _) =>
-                              points.length <= 20 || spot == spots.last,
-                      getDotPainter:
-                          (_, _, _, _) => FlDotCirclePainter(
-                            radius: 3.5,
-                            color: tokens.accent,
-                            strokeWidth: 2,
-                            strokeColor: tokens.surface,
-                          ),
-                    ),
-                  ),
-                ],
-                lineTouchData: LineTouchData(
-                  touchSpotThreshold: 24,
-                  touchCallback: (event, response) {
-                    final spot = response?.lineBarSpots?.firstOrNull;
-                    if (event is FlTapUpEvent && spot != null) {
-                      onTap?.call(points[spot.spotIndex]);
-                    }
-                  },
-                  touchTooltipData: LineTouchTooltipData(
-                    fitInsideHorizontally: true,
-                    fitInsideVertically: true,
-                    getTooltipColor: (_) => tokens.ink,
-                    getTooltipItems:
-                        (touched) => [
-                          for (final spot in touched)
-                            LineTooltipItem(
-                              formatter(spot.y),
-                              context.textStyles.titleSmall!.copyWith(
-                                color: tokens.onInk,
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: spots,
+                        color: tokens.accent,
+                        barWidth: 2,
+                        isStrokeCapRound: true,
+                        isStrokeJoinRound: true,
+                        belowBarData: BarAreaData(
+                          show: true,
+                          color: tokens.accent.withValues(alpha: 0.1),
+                        ),
+                        dotData: FlDotData(
+                          // Many dots hide the line, so then mark the last one only.
+                          checkToShowDot:
+                              (spot, _) =>
+                                  points.length <= 20 || spot == spots.last,
+                          getDotPainter:
+                              (_, _, _, _) => FlDotCirclePainter(
+                                radius: 3.5,
+                                color: tokens.accent,
+                                strokeWidth: 2,
+                                strokeColor: tokens.surface,
                               ),
-                              children: [
-                                TextSpan(
-                                  text:
-                                      '\n${format.date(points[spot.spotIndex].date)}',
-                                  style: context.textStyles.labelSmall!
-                                      .copyWith(color: tokens.onInk),
+                        ),
+                      ),
+                    ],
+                    lineTouchData: LineTouchData(
+                      enabled: height == 1,
+                      touchSpotThreshold: 24,
+                      touchCallback: (event, response) {
+                        final spot = response?.lineBarSpots?.firstOrNull;
+                        if (event is FlTapUpEvent && spot != null) {
+                          onTap?.call(points[spot.spotIndex]);
+                        }
+                      },
+                      touchTooltipData: LineTouchTooltipData(
+                        fitInsideHorizontally: true,
+                        fitInsideVertically: true,
+                        getTooltipColor: (_) => tokens.ink,
+                        getTooltipItems:
+                            (touched) => [
+                              for (final spot in touched)
+                                LineTooltipItem(
+                                  formatter(spot.y),
+                                  context.textStyles.titleSmall!.copyWith(
+                                    color: tokens.onInk,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text:
+                                          '\n${format.date(points[spot.spotIndex].date)}',
+                                      style: context.textStyles.labelSmall!
+                                          .copyWith(color: tokens.onInk),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                        ],
+                            ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
           const SizedBox(height: Gap.xs),
@@ -274,90 +357,99 @@ class SimpleBarChart extends StatelessWidget {
               1,
               (MediaQuery.textScalerOf(context).scale(44) / slot).ceil(),
             );
-            return BarChart(
-              duration: Duration.zero,
-              BarChartData(
-                minY: 0,
-                maxY: scale.max,
-                alignment: BarChartAlignment.spaceAround,
-                gridData: _grid(context, scale.step),
-                borderData: FlBorderData(show: false),
-                titlesData: _titles(
-                  context,
-                  step: scale.step,
-                  formatter: formatter,
-                  bottom: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 24,
-                      getTitlesWidget: (value, meta) {
-                        final i = value.toInt();
-                        // Counts from the end, so the latest bar has a label.
-                        if ((bars.length - 1 - i) % labelEvery != 0) {
-                          return const SizedBox.shrink();
-                        }
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(
-                            bars[i].label,
-                            style: _axisStyle(context),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                barGroups: [
-                  for (final (i, bar) in bars.indexed)
-                    BarChartGroupData(
-                      x: i,
-                      barRods: [
-                        BarChartRodData(
-                          toY: bar.value,
-                          width: min(24, max(1, slot - max(2, slot * 0.35))),
-                          color:
-                              highlightedIndex == null || highlightedIndex == i
-                                  ? tokens.accent
-                                  : tokens.chartIdle,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
+            return _Rise(
+              count: bars.length,
+              builder:
+                  (height, move) => BarChart(
+                    duration: move,
+                    curve: Motion.curve,
+                    BarChartData(
+                      minY: 0,
+                      maxY: scale.max,
+                      alignment: BarChartAlignment.spaceAround,
+                      gridData: _grid(context, scale.step),
+                      borderData: FlBorderData(show: false),
+                      titlesData: _titles(
+                        context,
+                        step: scale.step,
+                        formatter: formatter,
+                        bottom: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 24,
+                            getTitlesWidget: (value, meta) {
+                              final i = value.toInt();
+                              // Counts from the end, so the latest bar has a label.
+                              if ((bars.length - 1 - i) % labelEvery != 0) {
+                                return const SizedBox.shrink();
+                              }
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  bars[i].label,
+                                  style: _axisStyle(context),
+                                ),
+                              );
+                            },
                           ),
                         ),
-                      ],
-                    ),
-                ],
-                barTouchData: BarTouchData(
-                  touchExtraThreshold: const EdgeInsets.symmetric(
-                    horizontal: Gap.s,
-                  ),
-                  touchCallback: (event, response) {
-                    final spot = response?.spot;
-                    if (event is FlTapUpEvent && spot != null) {
-                      onTap?.call(spot.touchedBarGroupIndex);
-                    }
-                  },
-                  touchTooltipData: BarTouchTooltipData(
-                    fitInsideHorizontally: true,
-                    fitInsideVertically: true,
-                    getTooltipColor: (_) => tokens.ink,
-                    getTooltipItem:
-                        (_, index, rod, _) => BarTooltipItem(
-                          formatter(rod.toY),
-                          context.textStyles.titleSmall!.copyWith(
-                            color: tokens.onInk,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: '\n${bars[index].label}',
-                              style: context.textStyles.labelSmall!.copyWith(
-                                color: tokens.onInk,
+                      ),
+                      barGroups: [
+                        for (final (i, bar) in bars.indexed)
+                          BarChartGroupData(
+                            x: i,
+                            barRods: [
+                              BarChartRodData(
+                                toY: bar.value * height,
+                                width: min(
+                                  24,
+                                  max(1, slot - max(2, slot * 0.35)),
+                                ),
+                                color:
+                                    highlightedIndex == null ||
+                                            highlightedIndex == i
+                                        ? tokens.accent
+                                        : tokens.chartIdle,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(4),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                      ],
+                      barTouchData: BarTouchData(
+                        enabled: height == 1,
+                        touchExtraThreshold: const EdgeInsets.symmetric(
+                          horizontal: Gap.s,
                         ),
+                        touchCallback: (event, response) {
+                          final spot = response?.spot;
+                          if (event is FlTapUpEvent && spot != null) {
+                            onTap?.call(spot.touchedBarGroupIndex);
+                          }
+                        },
+                        touchTooltipData: BarTouchTooltipData(
+                          fitInsideHorizontally: true,
+                          fitInsideVertically: true,
+                          getTooltipColor: (_) => tokens.ink,
+                          getTooltipItem:
+                              (_, index, rod, _) => BarTooltipItem(
+                                formatter(rod.toY),
+                                context.textStyles.titleSmall!.copyWith(
+                                  color: tokens.onInk,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: '\n${bars[index].label}',
+                                    style: context.textStyles.labelSmall!
+                                        .copyWith(color: tokens.onInk),
+                                  ),
+                                ],
+                              ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
             );
           },
         ),

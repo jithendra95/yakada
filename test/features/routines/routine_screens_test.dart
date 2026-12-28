@@ -293,6 +293,40 @@ void main() {
     expect(find.byType(RoutineCard), findsOneWidget);
   });
 
+  testWidgets('a folder opens and closes smoothly', (tester) async {
+    await pumpApp(
+      tester,
+      initialLocation: Routes.workout,
+      prepare: (env) async {
+        final folder = await env.routines.createFolder('Block');
+        await env.routines.save(makeRoutine({bench: 1}, folderId: folder));
+      },
+    );
+    useMotion(tester);
+    await tester.pumpAndSettle();
+    double below() => tester.getTopLeft(find.text('No folder (0)')).dy;
+    Future<void> toggle() async {
+      final start = below();
+      await tester.tap(find.text('Block (1)'));
+      // The database answers after some event turns.
+      for (var i = 0; i < 40 && below() == start; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    final open = below();
+    await toggle();
+    final closing = below();
+    expect(find.byType(RoutineCard), findsNothing);
+    await tester.pumpAndSettle();
+    final closed = below();
+    expect(closing, inExclusiveRange(closed, open));
+    await toggle();
+    expect(below(), inExclusiveRange(closed, open));
+    await tester.pumpAndSettle();
+    expect(below(), open);
+  });
+
   testWidgets('a starter routine can be previewed and saved twice', (
     tester,
   ) async {

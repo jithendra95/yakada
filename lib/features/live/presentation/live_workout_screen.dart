@@ -12,6 +12,7 @@ import '../application/live_workout_controller.dart';
 import '../application/rest_timer_controller.dart';
 import '../sheets/workout_settings_sheet.dart';
 import '../widgets/exercise_card.dart';
+import '../widgets/item_motion.dart';
 import '../widgets/keyboard_bar.dart';
 import '../widgets/live_banner.dart';
 import '../widgets/live_header.dart';
@@ -32,7 +33,7 @@ class LiveWorkoutScreen extends ConsumerStatefulWidget {
 class _LiveWorkoutScreenState extends ConsumerState<LiveWorkoutScreen> {
   final _inputs = LiveInputs();
   final _scroll = ScrollController();
-  final _cardKeys = <String, GlobalKey>{};
+  final _motion = ItemMotion();
   late final Future<void> Function(bool on) _setWakelock;
 
   @override
@@ -86,7 +87,7 @@ class _LiveWorkoutScreenState extends ConsumerState<LiveWorkoutScreen> {
     final order = ref.read(liveWorkoutProvider).valueOrNull?.exerciseOrder;
     if (order == null) return;
     for (var step = 0; step < 30 && mounted; step++) {
-      final target = _cardKeys[id]?.currentContext;
+      final target = _motion.contextOf(id);
       if (target != null && target.mounted) {
         return Scrollable.ensureVisible(
           target,
@@ -96,9 +97,7 @@ class _LiveWorkoutScreenState extends ConsumerState<LiveWorkoutScreen> {
         );
       }
       if (!_scroll.hasClients) return;
-      final firstBuilt = order.indexWhere(
-        (e) => _cardKeys[e]?.currentContext != null,
-      );
+      final firstBuilt = order.indexWhere((e) => _motion.contextOf(e) != null);
       final position = _scroll.position;
       final down = order.indexOf(id) > firstBuilt;
       final offset = (position.pixels +
@@ -190,7 +189,10 @@ class _LiveWorkoutScreenState extends ConsumerState<LiveWorkoutScreen> {
       liveWorkoutProvider.select((s) => s.valueOrNull?.exerciseOrder),
     );
     if (order == null) return _Placeholder(onClose: _minimise);
-    _cardKeys.removeWhere((id, _) => !order.contains(id));
+    final entries = _motion.update(
+      order,
+      isEnabled: context.motion(Motion.resize) > Duration.zero,
+    );
 
     return LiveScope(
       inputs: _inputs,
@@ -230,21 +232,17 @@ class _LiveWorkoutScreenState extends ConsumerState<LiveWorkoutScreen> {
                             ),
                           ),
                         SliverList.builder(
-                          itemCount: order.length,
-                          findChildIndexCallback: (key) {
-                            final index = order.indexWhere(
-                              (id) => _cardKeys[id] == key,
+                          itemCount: entries.length,
+                          findChildIndexCallback: _motion.indexOfKey,
+                          itemBuilder: (_, index) {
+                            final (:id, :gap) = entries[index];
+                            if (gap != null) return ClosingGap(gap);
+                            return Reveal(
+                              key: _motion.keyOf(id),
+                              appear: _motion.isEntering(id),
+                              child: ExerciseCard(exerciseId: id),
                             );
-                            return index < 0 ? null : index;
                           },
-                          itemBuilder:
-                              (_, index) => ExerciseCard(
-                                key: _cardKeys.putIfAbsent(
-                                  order[index],
-                                  GlobalKey.new,
-                                ),
-                                exerciseId: order[index],
-                              ),
                         ),
                         SliverToBoxAdapter(
                           child: _Footer(
@@ -291,19 +289,19 @@ class _BottomBar extends ConsumerWidget {
       listenable: inputs,
       builder: (context, _) {
         final focused = inputs.focused;
-        if (focused != null) return KeyboardBar(focused: focused);
-        final dock =
-            isResting
-                ? const RestDock()
-                : const SizedBox(width: double.infinity);
-        final duration = context.motion(200);
-        // `AnimatedSize` throws during layout if its duration is zero.
-        if (duration == Duration.zero) return dock;
-        return AnimatedSize(
-          duration: duration,
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: dock,
+        final isShown = isResting && focused == null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (focused != null) KeyboardBar(focused: focused),
+            Reveal(
+              key: const ValueKey('rest'),
+              isShown: isShown,
+              // The keyboard bar takes the place of the dock at once.
+              isInstant: focused != null,
+              child: IgnorePointer(ignoring: !isShown, child: const RestDock()),
+            ),
+          ],
         );
       },
     );
