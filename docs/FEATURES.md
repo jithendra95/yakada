@@ -12,7 +12,7 @@ Write original text and draw original graphics. Name another product only where 
 | Profile | Activity chart, shortcuts, totals | Statistics; Calendar; Measurements; Monthly report; Settings |
 
 - There is no separate library screen. Exercises open from the picker, routines, workouts, and statistics.
-- The live workout opens as a full-screen sheet above the tabs. Minimise it to a bar above the tab bar.
+- The live workout opens as a full-screen sheet above the tabs. Minimise it to a card that floats above the tab bar.
 - Only one live workout exists at a time.
 
 ## 2. Screens
@@ -133,7 +133,8 @@ Drop and failure sets count as working sets.
 
 **Minimised bar**
 - Shows the workout name, elapsed time or rest countdown, a resume tap target, and a discard button.
-- Stays visible on every tab.
+- Floats above the tab bar on every tab, and the page scrolls behind it. The end of each page scrolls clear of it.
+- Slides in when a workout starts and out when it ends.
 
 **Persistence**: save every change to local storage immediately. After a crash or restart, restore the live workout.
 

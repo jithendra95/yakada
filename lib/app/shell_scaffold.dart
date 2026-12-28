@@ -11,6 +11,10 @@ class ShellScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    // The tabs draw behind the floating workout card. The scaffold adds the
+    // height of everything below to the bottom padding of their `MediaQuery`,
+    // so each scroll view of a tab must end with that padding.
+    extendBody: true,
     body: shell,
     bottomNavigationBar: Column(
       mainAxisSize: MainAxisSize.min,
