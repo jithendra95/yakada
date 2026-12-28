@@ -46,7 +46,7 @@ before=$status status=0
 # A push publishes every commit, so look at each one and not only at the final files.
 log() { git -c core.quotePath=false log --cc "$@" "$fork..HEAD"; }
 unwanted='\.(jks|keystore|p12|pfx|pem|key|apk|aab|ipa|db(-wal|-shm)?|sqlite3?|csv|zip|log)$'
-unwanted+='|(^|/)(\.env(\..*)?|key\.properties|settings\.local\.json|yakada-[^/]*\.json)$'
+unwanted+='|(^|/)(\.env(\..*)?|key\.properties|settings\.local\.json|(yakada|my[-_]?workout)-[^/]*\.json)$'
 if found=$(log --format= --name-only --diff-filter=d | grep -iE "$unwanted" | grep -vE '^test/.*\.csv$|\.env\.example$'); then
   fail "Private files, exports, or build results: $(sort -u <<<"$found" | tr '\n' ' ')"
 fi
@@ -58,8 +58,15 @@ holds() { grep -qE -e "$1" <<<"$added"; }
 if holds 'BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30}|xox[abprs]-[A-Za-z0-9]|sk-ant-[A-Za-z0-9]|(store|key)Password=[A-Za-z0-9]{6}'; then
   fail "A commit contains a key, a token, or a password."
 fi
-if holds '"app": *"yakada"'; then fail "A commit contains a Yakada backup."; fi
-if grep -qF -e "$HOME" -e "${HOME//\//-}" <<<"$added"; then fail "A commit contains your home folder path."; fi
+# Version 0.4.0 and earlier marked a backup with my_workout.
+if holds '"app": *"(yakada|my_workout)"'; then fail "A commit contains a workout backup."; fi
+# Home folders of any machine: plain, escaped in JSON, on Windows, and with dashes as in Claude folder names.
+# A letter before the slash means a path in the project, such as features/home/.
+paths=$(grep -oE '(^|[^A-Za-z0-9._-])(\\?/(Users|home)\\?/|[A-Za-z]:\\+Users\\+|-Users-)[A-Za-z0-9][A-Za-z0-9._-]*' <<<"$added" |
+  grep -vE '(Users|home)[^A-Za-z]+(Shared|runner)$' || true)
+if [ -n "$paths" ] || grep -qF -e "$HOME" -e "${HOME//\//-}" <<<"$added"; then
+  fail "A commit contains the path of a home folder."
+fi
 if grep -qiE '[a-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|icloud|me|yahoo|proton|protonmail)\.[a-z]' <<<"$added"; then
   fail "A commit contains a personal email address."
 fi
