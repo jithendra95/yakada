@@ -115,13 +115,17 @@ class _Summary extends ConsumerWidget {
                               Transform.scale(scale: scale, child: child),
                       child: CircleAvatar(
                         radius: 28,
-                        backgroundColor: tokens.accent,
+                        backgroundColor:
+                            records.isEmpty ? tokens.accent : tokens.record,
                         child: Icon(
                           records.isEmpty
                               ? Icons.check_rounded
                               : Icons.military_tech,
                           size: 28,
-                          color: tokens.onAccent,
+                          color:
+                              records.isEmpty
+                                  ? tokens.onAccent
+                                  : tokens.onRecord,
                         ),
                       ),
                     ),
@@ -185,10 +189,7 @@ class _Summary extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.military_tech,
-                                color: tokens.accentText,
-                              ),
+                              Icon(Icons.military_tech, color: tokens.record),
                               const SizedBox(width: Gap.m),
                               Expanded(
                                 child: _TwoLines(

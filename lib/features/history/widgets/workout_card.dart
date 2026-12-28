@@ -64,7 +64,7 @@ class WorkoutCard extends ConsumerWidget {
               ),
               if (workout.recordCount > 0) ...[
                 const SizedBox(width: Gap.s),
-                Icon(Icons.military_tech, size: 18, color: tokens.accentText),
+                Icon(Icons.military_tech, size: 18, color: tokens.record),
                 Text(
                   '${workout.recordCount}',
                   semanticsLabel:

@@ -125,9 +125,12 @@ Drop and failure sets count as working sets.
 - Each set has an inline stopwatch with start and stop. Manual entry also works.
 
 **Live records**
-- When a checked set beats a record, show a short banner and haptic, and put a medal on the set. A setting turns the banner off.
+- When a check beats a record, pulse the row in gold twice, pop a gold medal onto the set, and give a haptic. The medal stays.
+- Play this only on the check that earns the record. With reduced motion, only show the medal.
+- Tell screen readers the kind and value of the record.
+- The "Record highlight" setting turns off the pulse, the pop, the announcement, and the stronger haptic. The medal still shows.
 - Re-evaluate records when you edit or uncheck the set.
-- First-ever performance sets a baseline and shows no banner.
+- First-ever performance sets a baseline and shows no medal.
 
 **Footer**: **Add exercise**, **Workout settings**, **Discard workout**. Discard asks for confirmation.
 
@@ -190,7 +193,7 @@ Default title: routine name, or a time-of-day label for empty workouts.
 | How to | Written steps plus muscles worked |
 
 - Chart metrics for weight and reps: heaviest weight, estimated 1RM, best set volume, best session volume, total reps.
-- Set records table: best weight for each rep count. These do not trigger banners or medals.
+- Set records table: best weight for each rep count. These do not trigger highlights or medals.
 - Time ranges: 3 months, year, all time. Tap a point to see its value and date.
 - Write our own instructions. Use simple original muscle graphics, not third-party media.
 
@@ -225,7 +228,7 @@ Default title: routine name, or a time-of-day label for empty workouts.
 |---|---|
 | Units | Weight kg/lb, distance km/mi, body measurements cm/in |
 | Rest timer | Default duration, sound choice, volume level or off, vibration |
-| Workout | Previous-values mode, keep screen awake, RPE, smart superset scrolling, inline stopwatch, live record banner, workout notification (Android), count warm-ups in statistics |
+| Workout | Previous-values mode, keep screen awake, RPE, smart superset scrolling, inline stopwatch, live record highlight, workout notification (Android), count warm-ups in statistics |
 | Calculators | Bars, plates, warm-up scheme, rounding steps |
 | Appearance | System, light, dark; first day of week |
 | Data | Export workouts and measurements as CSV; full JSON backup and restore; import from Hevy; delete all data |
@@ -277,7 +280,7 @@ P0 = first usable release. P1 = full-featured release. P2 = later.
 | History, workout detail, edit, delete | Include | P0 |
 | Units and core settings | Include | P0 |
 | Supersets, smart scrolling, RPE, plate and warm-up calculators | Include | P1 |
-| Record detection, live banner, medals, exercise charts, set records table | Include | P1 |
+| Record detection, live highlight, medals, exercise charts, set records table | Include | P1 |
 | Calendar, streaks, statistics, body chart, monthly report, measurements | Include | P1 |
 | CSV export, JSON backup and restore, import from Hevy | Include | P1 |
 | Starter routines, light and dark themes | Include | P1 |

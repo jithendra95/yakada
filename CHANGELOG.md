@@ -6,6 +6,8 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- A new record pulses the set row in gold and pops a medal onto it. It replaces the banner at the top, and the setting is now called "Record highlight".
+- Record medals are gold on every screen.
 - The active workout floats as a card above the tab bar. It slides in and out, and pages scroll behind it.
 - In a workout, empty sets show the values of your last session, which now come before the routine's targets. A value you type fills the sets below it only if you have never done the exercise.
 - Adding or replacing an exercise in a routine fills in the sets of its last session.

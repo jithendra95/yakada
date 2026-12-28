@@ -161,7 +161,7 @@ String defaultTitle(DateTime localStart, {String? routineName});
 - Full-bodyweight exercises set `usesBodyWeight`; custom ones never do.
 - Missing body weight: assisted and plain bodyweight volume is null, and weighted bodyweight uses added weight only.
 - `heaviestWeight` uses the entered weight; e1RM uses the effective load.
-- Baseline hits are stored but show no banner or medal and are not in `record_count`.
+- Baseline hits are stored but show no highlight or medal and are not in `record_count`.
 - When a set is added, copy the values of the set above into its `target_*` columns.
 
 ## 4. Repositories and providers
@@ -349,13 +349,13 @@ final restTimerProvider = NotifierProvider<RestTimerController, RestTimerState?>
 - Notification buttons reach one isolate through `LiveNotificationActions.kt`: the open app, or a short-lived engine that runs `workoutActionsMain`. Both use the live controllers. `bootstrap` calls `attach` before it opens the database, so the two never write at the same time.
 - The scheduled alert is the only sound source, in foreground and background, so alerts never double. On Android, `RestAlert.kt` plays it with alarm usage, because a notification sound is silent when the ringer is off. iOS uses the plugin. `tool/generate_sounds.py` sets the loudness of each level by RMS. In the foreground, also show an in-app banner and a haptic.
 
-**Records**: load `bests` when an exercise enters the workout. Run `evaluateSession` for that exercise only, on check, uncheck, or an edit to a checked set. Show a banner only for new non-baseline hits.
+**Records**: load `bests` when an exercise enters the workout. Run `evaluateSession` for that exercise only, on check, uncheck, or an edit to a checked set. Only `SetRow` starts the highlight, from the hits that `toggleComplete` returns, so a restore or a scroll never replays it. `RecordPulsePainter` repaints the row without a rebuild. The setting keeps its stored key, `liveRecordBanner`.
 
 ## 7. Shared widgets and theme
 
 **Theme**: `AppTheme.light()` and `AppTheme.dark()` on Material 3, with an `AppTokens` `ThemeExtension`.
 
-The palette holds red, black, white, and neutral greys only.
+The palette holds red, black, white, and neutral greys, plus gold for records only.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
@@ -369,6 +369,8 @@ The palette holds red, black, white, and neutral greys only.
 | ink / onInk | `#F5F5F5` / `#141414` | `#1C1C1C` / `#FFFFFF` | Selected controls, second strong button |
 | hero | `#1F1F1F` | `#1C1C1C` | `InkBlock`, dark in both modes |
 | setComplete | `#2A1517` | `#FDF0F0` | Row tint of a checked set |
+| record / onRecord | `#F5C043` / `#171717` | `#AD7A00` / `#FFFFFF` | Record medals and fills, never text |
+| recordTint | `#453508` | `#FFE9B0` | Row tint at the peak of a record pulse |
 
 | Text style | Size / weight | Use |
 |---|---|---|
@@ -379,6 +381,7 @@ The palette holds red, black, white, and neutral greys only.
 | labelLarge, Medium, Small | 14, 12, 11 / 500 | Buttons, stat labels, column headers |
 
 - Red marks the main action, live state, selection, and progress. Give each screen one dominant red element.
+- Gold marks records and nothing else. It never pulses more than three times per second.
 - Red never marks an error. Errors and destructive actions use an icon, words, and an `ink` outline.
 - `rpeColor` runs from grey to red. `supersetColor` repeats three colours, so always show the group label.
 - `Panel` runs from edge to edge with 8 px bands between blocks. `AppCard` has round corners. Use it only for an object that the user picks, such as a routine.
@@ -387,7 +390,7 @@ The palette holds red, black, white, and neutral greys only.
 - Spacing 4/8/12/16/24. Screen gutters are 16. Radius 8 for marks, 12 for buttons, inputs and cards, 16 for sheets.
 - The main button is 48 high. Other buttons are 40 high inside a 48 touch target. Rows are at least 48 high. `context.motion(ms)` returns zero if the user reduces motion.
 - The rest countdown shows in the dock. The header repeats it only while the keyboard hides the dock.
-- `test/shared/format_theme_test.dart` checks a contrast of 4.5 for every text pair.
+- `test/shared/format_theme_test.dart` checks a contrast of 4.5 for every text pair and 3 for record medals.
 - `tool/screens_test.dart` renders every main screen to PNG files. Run `OUT=/tmp/shots ONLY=home,live THEME=dark SCALE=2 flutter test tool/screens_test.dart`. Every variable is optional.
 - `tool/subset_fonts.py` cuts the four Inter files from the official variable font. Flutter 3.29 does not map `fontWeight` to a variable font.
 - `tool/generate_icons.py` draws the launcher icons in the same red, black, and white.

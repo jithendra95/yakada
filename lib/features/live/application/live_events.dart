@@ -2,8 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../../domain/domain.dart';
-
 /// The lifecycle state of the app.
 final appLifecycleProvider =
     NotifierProvider<AppLifecycleNotifier, AppLifecycleState>(
@@ -27,13 +25,6 @@ extension AppLifecycleX on AppLifecycleState {
 /// Something to show in the banner of the live screens.
 sealed class LiveEvent {
   const LiveEvent();
-}
-
-class RecordEvent extends LiveEvent {
-  const RecordEvent({required this.exerciseName, required this.hits});
-
-  final String exerciseName;
-  final List<RecordHit> hits;
 }
 
 class RestOverEvent extends LiveEvent {
