@@ -13,7 +13,7 @@ Find failures. Do not fix them during the review.
 
 ## Brief for the agent
 
-> Break this change. Read the diff against the base, then the code that depends on it. Prove each finding with a failing test or a command, and give its exact output. Run one test directory at a time. Leave out style and anything you did not run. Do not commit, push, or edit files outside this worktree. No findings is a valid result.
+> Break this change. Read the diff against the base, then the code that depends on it. Prove each finding with a failing test or a command, and give its exact output. Run one test directory at a time. A worktree shares its git config and branches with the user's checkout. Never run `git config` or create a branch in it. Test git scripts in a separate clone in a scratch folder: start each such command with `cd <clone> || exit 1`, and wait for the clone before you use it. Leave out style and anything you did not run. Do not commit, push, or edit files outside this worktree. No findings is a valid result.
 
 Add the rows that match the diff:
 

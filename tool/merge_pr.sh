@@ -21,9 +21,9 @@ fi
 # a mistake in the second loses workouts, and CI does not compile the third.
 # The last group holds the rules that the checks apply.
 protected='^(\.github/|tool/|(.*/)?(\.claude/|\.mcp\.json$|(CLAUDE|AGENTS)(\.local)?\.md$))'
-protected+='|^lib/data/(backup/|db/(tables|database)(\.g)?\.dart$)'
+protected+='|^lib/data/(backup|db)/'
 protected+='|^(android|ios)/|^pubspec\.(yaml|lock)$'
-protected+='|^analysis_options\.yaml$|^test/architecture_test\.dart$'
+protected+='|(^|/)analysis_options\.yaml$|^test/architecture_test\.dart$'
 
 status=0
 hold() { echo "HOLD $1" >&2; status=1; }

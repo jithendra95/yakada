@@ -8,7 +8,7 @@ description: Commit, check, push, and open a GitHub pull request for Yakada. Use
 3. Run `tool/pr_gate.sh`. It checks the branch, the changelog, and the schema and exercise versions, then runs `tool/check.sh`. Pass `--base <branch>` for a pull request on another branch.
 4. Fix what it reports and commit again. Do not push past a failure. If the machine cannot finish the tests, say so in the pull request and leave the box empty.
 5. Push: `git push -u origin HEAD`.
-6. Write the body to a scratch file with the headings of `.github/pull_request_template.md`. Then run `gh pr create --base main --title "<title>" --body-file <file>`. If the branch already has a pull request, use `gh pr edit`.
+6. Write the body to a scratch file with the headings of `.github/pull_request_template.md`. Then run `gh pr create --base <base> --title "<title>" --body-file <file>`. The base is `main`, or the branch that this work builds on. If the branch already has a pull request, use `gh pr edit`.
 
 ## The body
 
