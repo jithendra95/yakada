@@ -43,6 +43,15 @@ class RestTimerController extends Notifier<RestTimerState?> {
     ref.listen(appLifecycleProvider, (_, next) {
       if (next.isVisible) _rearm();
     });
+    // The system holds the alert, so a new sound needs a new alert.
+    ref.listen(
+      settingsProvider.select((s) => (s.restSound, s.soundLevel, s.vibrate)),
+      (_, _) {
+        // Near zero, a new alert would cancel the one that is about to ring.
+        final timer = state;
+        if (timer != null && timer.endsAt.isAfter(_now)) unawaited(_sync());
+      },
+    );
     final generation = ++_generation;
     final restored = _restored = Completer();
     ref.onDispose(() {
