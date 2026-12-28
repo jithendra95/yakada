@@ -69,15 +69,16 @@ Drop and failure sets count as working sets.
 - The running timer shows remaining time, **−15 s**, **+15 s**, and **Skip**.
 - A default duration lives in settings. It does not override exercises with a manually set duration.
 - Store the end timestamp, not a ticking counter, so the timer survives backgrounding.
-- At zero: play the chosen sound twice, vibrate, and pop up the notification if the app is in the background.
+- At zero: play the chosen sound once, vibrate, and pop up the notification if the app is in the background.
 - Android plays the sound as an alarm. It follows the alarm volume, so a phone on silent or vibrate still rings. Volume **Off** mutes it.
+- **Low**, **Normal**, and **High** differ clearly, and all sounds of one level are about equally loud. A change also applies to a running rest.
 - Android also shows the workout notification. iOS has only the alert.
 
 **Workout notification** (Android)
 - One ongoing notification exists while a workout is active. A tap opens the logger.
 - The header shows the workout title and its elapsed time. The rest shows the exercise and the next set.
 - Resting: a large countdown with **−15 s**, **+15 s**, **Skip**.
-- At zero, the same notification pops up as **Rest is over** and counts the time since then. It stays until you act on the next set.
+- At zero, the same notification pops up as **Rest is over**, without a rest time. The workout time stays in the header. The notification stays until you act on the next set.
 - **Complete set** shows between rests if the values of the next set are known.
 - Expand it for the last performance and the buttons.
 - The next set is the superset partner's, then the one below the last checked set, then the next exercise. Warm-ups that were skipped do not count.

@@ -71,6 +71,36 @@ void main() {
     expect(await env.active.loadRestTimer(), isNull);
   });
 
+  timerTest('a new sound, level, or vibration replaces the alert', (_) async {
+    await env.openWith([bench]);
+    final settings = env.container.read(settingsProvider.notifier);
+    await env.run(
+      settings.update((s) => s.copyWith(soundLevel: SoundLevel.high)),
+    );
+    expect(env.notifications.history, isEmpty);
+
+    check(0);
+    await env.settle();
+    final endsAt = env.notifications.pending!.endsAt;
+    expect(env.notifications.history, hasLength(1));
+
+    await env.run(
+      settings.update((s) => s.copyWith(soundLevel: SoundLevel.low)),
+    );
+    expect(env.notifications.pending!.level, SoundLevel.low);
+    await env.run(
+      settings.update((s) => s.copyWith(restSound: RestSound.bell)),
+    );
+    expect(env.notifications.pending!.sound, RestSound.bell);
+    await env.run(settings.update((s) => s.copyWith(vibrate: !s.vibrate)));
+    expect(env.notifications.pending!.vibrate, isFalse);
+    expect(env.notifications.pending!.endsAt, endsAt);
+    expect(env.notifications.history, hasLength(4));
+
+    await env.run(settings.update((s) => s.copyWith(defaultRestSeconds: 30)));
+    expect(env.notifications.history, hasLength(4));
+  });
+
   timerTest('an uncheck cancels only its own timer', (_) async {
     await env.openWith([bench, squat]);
     check(0);

@@ -146,13 +146,13 @@ internal object LiveNotification {
 
     private fun build(context: Context, content: JSONObject, isAlert: Boolean): Notification {
         val rest = content.optJSONObject("rest")
-        val overAt = if (content.has("overAt")) content.getLong("overAt") else null
+        val isRestOver = content.has("overAt")
         val setId = content.textOrNull("nextSetId")
         val startedAt = if (content.isNull("startedAt")) null else content.getLong("startedAt")
         val key = rest?.getString("key")
         // Every redraw keeps the channel. A change could make it pop up again.
         val channel =
-            if (overAt != null && content.getBoolean("isPopup")) ALERT_CHANNEL else CHANNEL
+            if (isRestOver && content.getBoolean("isPopup")) ALERT_CHANNEL else CHANNEL
         val builder = builder(
             context, channel, if (key != null) "rest $key" else "work $setId",
         )
@@ -183,7 +183,7 @@ internal object LiveNotification {
                 val end = DateFormat.getTimeFormat(context).format(Date(endsAt))
                 builder.setContentTitle(title).setContentText("Rest until $end. $text")
             }
-            overAt != null ->
+            isRestOver ->
                 builder.setContentTitle("Rest is over").setContentText("$title: $text")
             else -> builder.setContentTitle(title).setContentText(text)
         }
@@ -192,7 +192,7 @@ internal object LiveNotification {
             builder.setStyle(Notification.DecoratedCustomViewStyle())
                 .setCustomContentView(view(context, R.layout.notification_small, content))
                 .setCustomBigContentView(view(context, R.layout.notification_big, content))
-            if (overAt != null) {
+            if (isRestOver) {
                 builder.setCustomHeadsUpContentView(
                     view(context, R.layout.notification_small, content),
                 )
@@ -214,31 +214,32 @@ internal object LiveNotification {
     private fun view(context: Context, layout: Int, content: JSONObject): RemoteViews {
         val views = RemoteViews(context.packageName, layout)
         val endsAt = content.optJSONObject("rest")?.getLong("endsAt")
-        val overAt = if (content.has("overAt")) content.getLong("overAt") else null
+        val isRestOver = content.has("overAt")
         val isBig = layout == R.layout.notification_big
         val title = content.getString("title")
         val text = content.getString("text")
         // Long names would push the set out of the small view.
-        val isShort = overAt != null && !isBig
+        val isShort = isRestOver && !isBig
         views.setTextViewText(R.id.title, if (isShort) "Rest is over" else title)
         views.setTextViewText(R.id.text, text)
         if (isBig) {
             val last = content.textOrNull("last")
             views.setTextViewText(R.id.last, last)
             views.setViewVisibility(R.id.last, if (last == null) View.GONE else View.VISIBLE)
+            views.setTextViewText(R.id.label, if (isRestOver) "Rest is over" else "Rest")
+            views.setViewVisibility(
+                R.id.timer_row,
+                if (endsAt != null || isRestOver) View.VISIBLE else View.GONE,
+            )
         }
 
-        val anchor = endsAt ?: overAt
-        val timer = if (isBig) R.id.timer_row else R.id.time
-        views.setViewVisibility(timer, if (anchor == null) View.GONE else View.VISIBLE)
-        if (anchor != null) {
-            if (isBig) {
-                views.setTextViewText(R.id.label, if (endsAt != null) "Rest" else "Rest is over")
-            }
-            val base = anchor - System.currentTimeMillis() + SystemClock.elapsedRealtime()
-            views.setChronometerCountDown(R.id.time, endsAt != null)
-            views.setChronometer(R.id.time, base, null, true)
-        }
+        // The system can reuse the views of the last post, so hide and stop the
+        // countdown explicitly.
+        val now = SystemClock.elapsedRealtime()
+        val base = if (endsAt == null) now else endsAt - System.currentTimeMillis() + now
+        views.setViewVisibility(R.id.time, if (endsAt == null) View.GONE else View.VISIBLE)
+        views.setChronometerCountDown(R.id.time, true)
+        views.setChronometer(R.id.time, base, null, endsAt != null)
         return views
     }
 
