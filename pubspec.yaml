@@ -1,0 +1,63 @@
+name: yakada
+description: "A local-only workout tracker."
+publish_to: 'none'
+version: 0.4.0+4
+
+environment:
+  sdk: ^3.7.2
+  # The one place that states the Flutter version. CI and Dependabot read it.
+  flutter: 3.29.3
+
+dependencies:
+  collection: ^1.19.1
+  csv: ^6.0.0
+  # Flutter draws some iOS controls with this icon font.
+  cupertino_icons: ^1.0.8
+  drift: ^2.31.0
+  drift_flutter: ^0.2.8
+  file_picker: ^11.0.3
+  # 1.1.0 needs vector_math 2.2, which Flutter 3.29 does not ship.
+  fl_chart: '>=1.0.0 <1.1.0'
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^19.5.0
+  flutter_riverpod: ^2.6.1
+  go_router: ^17.0.0
+  image_picker: ^1.2.1
+  intl: ^0.20.2
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  share_plus: ^12.0.2
+  sqlite3: ^2.9.0
+  # Bundles the native SQLite library. No Dart code imports it.
+  sqlite3_flutter_libs: ^0.5.42
+  timezone: ^0.10.1
+  wakelock_plus: ^1.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  drift_dev: ^2.31.0
+  build_runner: ^2.15.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/
+    - assets/sounds/
+    - assets/fonts/OFL.txt
+  fonts:
+    # Made by tool/subset_fonts.py.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        # Used when the user turns on bold text in the system settings.
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700

@@ -1,0 +1,36 @@
+version: 2
+
+# One grouped pull request a month for each ecosystem.
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      pub:
+        patterns: ["*"]
+    ignore:
+      # 1.1.0 needs a newer Flutter. See pubspec.yaml.
+      - dependency-name: fl_chart
+        versions: [">=1.1.0"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The checks do not compile Android. Build an APK before you merge these.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+    groups:
+      gradle:
+        patterns: ["*"]
+    ignore:
+      # Flutter must support a new major version of AGP, Kotlin, or Gradle first.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

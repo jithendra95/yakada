@@ -1,0 +1,1225 @@
+{
+ "version": 1,
+ "routines": [
+  {
+   "id": "tpl_full_body_a",
+   "name": "Full Body A",
+   "notes": "Alternate with Full Body B, with at least one rest day between sessions. Add weight when every set reaches the top of its rep range.",
+   "exercises": [
+    {
+     "exerciseId": "ex_barbell_back_squat",
+     "restSeconds": 180,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "warmup",
+       "repsMin": 5,
+       "repsMax": 5,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_barbell_bench_press",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 8,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_seated_row",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_romanian_deadlift",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_lateral_raise",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_plank",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": null,
+       "repsMax": null,
+       "durationS": 45
+      },
+      {
+       "type": "normal",
+       "repsMin": null,
+       "repsMax": null,
+       "durationS": 45
+      },
+      {
+       "type": "normal",
+       "repsMin": null,
+       "repsMax": null,
+       "durationS": 45
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tpl_full_body_b",
+   "name": "Full Body B",
+   "notes": "Pairs with Full Body A. Leave one or two reps in reserve on the deadlift.",
+   "exercises": [
+    {
+     "exerciseId": "ex_barbell_deadlift",
+     "restSeconds": 180,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "warmup",
+       "repsMin": 5,
+       "repsMax": 5,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 4,
+       "repsMax": 6,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 4,
+       "repsMax": 6,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 4,
+       "repsMax": 6,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_seated_shoulder_press",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_lat_pulldown",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_bulgarian_split_squat",
+     "restSeconds": 90,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_bicep_curl",
+     "restSeconds": 60,
+     "superset": 1,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_rope_pushdown",
+     "restSeconds": 60,
+     "superset": 1,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_hanging_knee_raise",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tpl_upper",
+   "name": "Upper",
+   "notes": "Horizontal and vertical pushing and pulling, then an arm superset. Alternate with Lower.",
+   "exercises": [
+    {
+     "exerciseId": "ex_barbell_bench_press",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "warmup",
+       "repsMin": 5,
+       "repsMax": 5,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_barbell_bent_over_row",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_seated_shoulder_press",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_lat_pulldown",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_ez_bar_curl",
+     "restSeconds": 75,
+     "superset": 1,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_ez_bar_skullcrusher",
+     "restSeconds": 75,
+     "superset": 1,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tpl_lower",
+   "name": "Lower",
+   "notes": "One heavy squat and one hinge, then machine work. Alternate with Upper.",
+   "exercises": [
+    {
+     "exerciseId": "ex_barbell_back_squat",
+     "restSeconds": 180,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "warmup",
+       "repsMin": 5,
+       "repsMax": 5,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_barbell_romanian_deadlift",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_machine_leg_press",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_machine_lying_leg_curl",
+     "restSeconds": 90,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_machine_standing_calf_raise",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_crunch",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tpl_push",
+   "name": "Push",
+   "notes": "Chest, shoulders and triceps. Run Push, Pull and Legs in order, once or twice a week.",
+   "exercises": [
+    {
+     "exerciseId": "ex_barbell_bench_press",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "warmup",
+       "repsMin": 5,
+       "repsMax": 5,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_incline_bench_press",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_overhead_press",
+     "restSeconds": 120,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_lateral_raise",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_rope_pushdown",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_overhead_triceps_extension",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tpl_pull",
+   "name": "Pull",
+   "notes": "Back, rear shoulders and biceps. Swap pull-ups for the assisted machine if you cannot reach five reps.",
+   "exercises": [
+    {
+     "exerciseId": "ex_pull_up",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_barbell_bent_over_row",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 6,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_seated_row",
+     "restSeconds": 90,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_cable_face_pull",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_incline_curl",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_hammer_curl",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 10,
+       "repsMax": 12,
+       "durationS": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tpl_legs",
+   "name": "Legs",
+   "notes": "Quads first, then hamstrings, glutes and calves. The leg extension and leg curl form a superset.",
+   "exercises": [
+    {
+     "exerciseId": "ex_barbell_back_squat",
+     "restSeconds": 180,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "warmup",
+       "repsMin": 5,
+       "repsMax": 5,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 5,
+       "repsMax": 8,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_barbell_romanian_deadlift",
+     "restSeconds": 150,
+     "superset": null,
+     "sets": [
+      {
+       "type": "warmup",
+       "repsMin": 10,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 8,
+       "repsMax": 10,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_dumbbell_walking_lunge",
+     "restSeconds": 90,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 16,
+       "repsMax": 20,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 16,
+       "repsMax": 20,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 16,
+       "repsMax": 20,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_machine_leg_extension",
+     "restSeconds": 75,
+     "superset": 1,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_machine_seated_leg_curl",
+     "restSeconds": 75,
+     "superset": 1,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    },
+    {
+     "exerciseId": "ex_machine_seated_calf_raise",
+     "restSeconds": 60,
+     "superset": null,
+     "sets": [
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      },
+      {
+       "type": "normal",
+       "repsMin": 12,
+       "repsMax": 15,
+       "durationS": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

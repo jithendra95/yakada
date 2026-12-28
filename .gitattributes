@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+*.jar binary
+*.jpg binary
+*.png binary
+*.ttf binary
+*.wav binary
+
+# GitHub collapses generated files in a diff.
+*.g.dart linguist-generated
+pubspec.lock linguist-generated
