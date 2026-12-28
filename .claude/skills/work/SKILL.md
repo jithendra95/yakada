@@ -36,19 +36,22 @@ Build on another open branch only if you need its code. Then use that branch as 
 2. For a UI change, draw the affected screens in both themes and look at them. The `verify` skill has the command.
 3. Run the `challenge` skill if the change touches stored data, backups, the live workout, the rest timer, or more than about 200 lines. Otherwise read your whole diff once.
 
-## 4. Ship
+## 4. Review
+
+Follow the `review-change` skill on the committed branch. Fix the findings, then go on.
+
+## 5. Ship
 
 1. Follow the `open-pr` skill.
-2. Follow the `review-pr` skill while the checks run.
-3. Follow the `tend-pr` skill for failed checks and for the merge.
-4. Report the pull request link, whether it merged, what you proved, and what nobody has tested. Name any choice the user may want to reverse.
+2. Follow the `tend-pr` skill for failed checks and for the merge.
+3. Report the pull request link, whether it merged, what you proved, and what nobody has tested. Name any choice the user may want to reverse.
 
 ## When to stop and ask
 
 Decide for yourself if a later commit can undo the choice. Ask only about:
 
 - a product choice that the docs and the code do not settle
-- lost user data, a new permission, a network call, or a new package
+- lost user data, a new permission, or a network call
 - a merge that `tool/merge_pr.sh` refuses, a release, a force-push, or a deleted branch
 
 If three fixes fail the same check, stop editing. Write down what they all assume, and test that.

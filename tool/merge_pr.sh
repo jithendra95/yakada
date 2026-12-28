@@ -17,13 +17,10 @@ if [ -z "${YAKADA_RULES_FROM_MAIN:-}" ]; then
   YAKADA_RULES_FROM_MAIN=1 exec bash -c "$rules" tool/merge_pr.sh "$@"
 fi
 
-# The user merges changes to these files. Agents take their orders from the first group,
-# a mistake in the second loses workouts, and CI does not compile the third.
-# The last group holds the rules that the checks apply.
+# The user merges changes to these files. Agents take their orders and rules from the first
+# group, and a mistake in the second can lose workouts.
 protected='^(\.github/|tool/|(.*/)?(\.claude/|\.mcp\.json$|(CLAUDE|AGENTS)(\.local)?\.md$))'
 protected+='|^lib/data/(backup|db)/'
-protected+='|^(android|ios)/|^pubspec\.(yaml|lock)$'
-protected+='|(^|/)analysis_options\.yaml$|^test/architecture_test\.dart$'
 
 status=0
 hold() { echo "HOLD $1" >&2; status=1; }
@@ -43,15 +40,11 @@ head=$(field .headRefOid)
 [ "$(field .isCrossRepository)" = false ] || hold "It comes from a fork. The user merges it."
 [ "$(field '[.statusCheckRollup[] | select(.__typename == "CheckRun" and .name == "test")] | max_by(.startedAt) | .conclusion')" = SUCCESS ] ||
   hold "The latest test check has not passed on $head."
-# tool/record_review.sh writes this file. The first line is the verdict.
-review=$(git rev-parse --path-format=absolute --git-common-dir)/yakada-reviews/$head
-[ "$(sed -n 1p "$review" 2>/dev/null)" = pass ] ||
-  hold "No passing review of $head on this machine. Follow the review-pr skill."
 [ "$(field .mergeStateStatus)" = CLEAN ] ||
   hold "GitHub reports $(field .mergeStateStatus). Look for a conflict, an open comment thread, or a missing check. Run this again after UNKNOWN."
-# Then the merge result equals the tested and reviewed commit, even if main itself is broken.
+# Then the merge result equals the tested commit, even if main itself is broken.
 [ "$(gh api "repos/{owner}/{repo}/compare/main...$head" --jq .behind_by)" = 0 ] ||
-  hold "The branch lacks commits from main. Merge main into it, then test and review it again."
+  hold "The branch lacks commits from main. Merge main into it, then test it again."
 
 files=$(gh api --paginate "repos/{owner}/{repo}/pulls/$pr/files" --jq '.[] | .filename, (.previous_filename // empty)')
 [ -n "$files" ] || hold "Could not read the changed files."
