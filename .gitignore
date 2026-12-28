@@ -56,5 +56,8 @@ key.properties
 .env.*
 .claude/settings.local.json
 
+# Checkouts of parallel agents
+.claude/worktrees/
+
 # Test coverage
 /coverage/
