@@ -306,7 +306,7 @@ Three `StatefulShellRoute.indexedStack` branches hold only the tab roots. Every 
 - `WorkoutLauncher.startEmpty(c, ref)`, `.startRoutine(c, ref, routineId)`, `.repeatWorkout(c, ref, workoutId)`, in `lib/shared/launch/`. If a workout is active, they offer Resume, Discard and start, or Cancel, and then push `/live`.
 
 **Cross-feature widgets**
-- `MinimisedWorkoutBar`, in `lib/features/live/presentation/minimised_workout_bar.dart`, mounted by the shell above the tab bar
+- `MinimisedWorkoutBar`, in `lib/features/live/presentation/minimised_workout_bar.dart`, mounted by the shell above the tab bar. It floats, so the shell sets `extendBody`. The scaffold then puts the height of the card and the tab bar into the bottom padding of `MediaQuery`. A scroll view on a tab must add `MediaQuery.paddingOf(context).bottom` to its own padding.
 - `BodyMap`
 - `WeeklyActivityChart`, in `lib/features/stats/widgets/`, used by the profile
 

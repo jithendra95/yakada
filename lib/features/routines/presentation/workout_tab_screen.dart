@@ -136,7 +136,12 @@ class _WorkoutTabScreenState extends ConsumerState<WorkoutTabScreen> {
             ],
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
+            padding: EdgeInsets.fromLTRB(
+              Gap.l,
+              0,
+              Gap.l,
+              Gap.xl + MediaQuery.paddingOf(context).bottom,
+            ),
             sliver: list,
           ),
         ],
