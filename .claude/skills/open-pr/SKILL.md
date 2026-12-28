@@ -17,4 +17,4 @@ description: Commit, check, push, and open a GitHub pull request for Yakada. Use
 - State what nobody has tested, such as Kotlin code or a real phone. CI does not compile Android or iOS.
 - For a UI change, describe what the screenshots show. `gh` cannot upload images, so offer the files to the user.
 
-The repository is public. Keep names, email addresses, local paths, keys, and real workout data out of commits, pull requests, and screenshots.
+The repository is public. Write test fixtures by hand, never from a real export. Keep names, email addresses, local paths, keys, and real workout data out of commits, pull requests, and screenshots.

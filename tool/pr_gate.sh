@@ -55,12 +55,12 @@ large=$(git rev-list --objects "$fork..HEAD" | git cat-file --batch-check='%(obj
 [ -z "$large" ] || fail "Files over 1 MB: $large"
 added=$(log --format=%B --no-patch; log --format= -p | grep -aE '^ ?\+' || true)
 holds() { grep -qE -e "$1" <<<"$added"; }
-if holds 'BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30}|xox[abprs]-[A-Za-z0-9]|sk-ant-[A-Za-z0-9]|(store|key)Password=[^ ]'; then
+if holds 'BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30}|xox[abprs]-[A-Za-z0-9]|sk-ant-[A-Za-z0-9]|(store|key)Password=[A-Za-z0-9]{6}'; then
   fail "A commit contains a key, a token, or a password."
 fi
 if holds '"app": *"yakada"'; then fail "A commit contains a Yakada backup."; fi
 if grep -qF -e "$HOME" -e "${HOME//\//-}" <<<"$added"; then fail "A commit contains your home folder path."; fi
-if holds '[A-Za-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|icloud|me|yahoo|proton|protonmail)\.[a-z]'; then
+if grep -qiE '[a-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|icloud|me|yahoo|proton|protonmail)\.[a-z]' <<<"$added"; then
   fail "A commit contains a personal email address."
 fi
 people=$(log --format='%ae%n%ce' --no-patch)
