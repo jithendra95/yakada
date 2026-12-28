@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/shared.dart';
 
 /// Shows async data and keeps the last data on screen, dimmed, while a new
-/// filter loads. The first data fades in after a wait. The layout does not jump between two results.
+/// filter loads. The first data fades in after a wait. The layout does not jump
+/// between two results.
 class HeldAsync<T> extends StatefulWidget {
   const HeldAsync({
     super.key,

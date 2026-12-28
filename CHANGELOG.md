@@ -6,6 +6,8 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- New sets and exercises slide open, and deleted ones close smoothly. The rest timer slides in and out.
+- Tabs fade when you switch, routine folders open and close smoothly, and charts and the volume total move to new values. Nothing moves if you reduce motion on your phone.
 - The app is now called Yakada, the Sinhala word for iron. It was MyWorkout.
 - The app has a new ID, so Android installs it next to version 0.4.0 or earlier. To move your data, export a backup in the old app and restore it in the new one. Yakada reads MyWorkout backups. A backup holds no photos.
 - Android no longer copies app data to a Google account. Export a backup to keep a copy.
