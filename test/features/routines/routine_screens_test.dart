@@ -185,6 +185,35 @@ void main() {
     expect(find.text('62.5'), findsOneWidget);
   });
 
+  testWidgets('an exercise with history fills in its last session', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      initialLocation: Routes.workout,
+      prepare:
+          (env) => env.logWorkout([
+            makeItem(squat, [
+              makeSet(kg: 101, reps: 5),
+              makeSet(kg: 102, reps: 4),
+            ]),
+          ]),
+    );
+    await tester.tap(find.text('New routine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add exercises'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ExerciseTile, squat.name).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1 exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MetricInputField), findsNWidgets(4));
+    await tester.enterText(find.byType(MetricInputField).first, '120');
+    await tester.pumpAndSettle();
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('102'), findsOneWidget);
+  });
+
   testWidgets('unknown IDs show a not-found state', (tester) async {
     for (final (path, text) in [
       (Routes.routine('nope'), 'Routine not found'),

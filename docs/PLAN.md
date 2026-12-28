@@ -146,7 +146,7 @@ int weekStart(int epochDay, {required int firstWeekday});
 int elapsedSeconds(SessionClock c, DateTime now);
 SessionClock pauseClock(SessionClock c, DateTime now);  SessionClock resumeClock(SessionClock c, DateTime now);
 SessionClock setElapsed(SessionClock c, int seconds, DateTime now);
-SetValues acceptPlaceholders(SetValues input, SetTargets targets, SetValues? previous); // input > target > previous
+List<Placeholder> resolvePlaceholders(List<WorkoutSet> sets, List<SetValues?> previous, {List<WorkoutSet> lastSession}); // history > target; carries values over only without history
 SetField? firstInvalidField(ExerciseType t, SetValues v);
 WorkoutSet? matchPrevious(List<WorkoutSet> current, int index, List<WorkoutSet> previous); // nth of same type
 bool shouldStartRest({required List<WorkoutExercise> all, required String exerciseId, required String setId});
@@ -343,11 +343,11 @@ final restTimerProvider = NotifierProvider<RestTimerController, RestTimerState?>
 - Failed writes keep their dirty IDs, retry once, then show an error.
 
 **Rest timer**
-- `endsAt` is the only truth. Start and ±15 s save the row and then reschedule the notification. Skip and uncheck cancel both.
+- `endsAt` is the only truth. Start and ±15 s save the row and then reschedule the notification. Skip and uncheck cancel both. A change of sound, volume, or vibration reschedules the alert of a running rest.
 - On resume or cold start, reload the row. If `endsAt` has passed, clear it without an alert.
 - Android workout notification: Dart sends finished texts to `LiveNotification.kt`, which stores them. The system draws the time. An exact alarm, with the notification timeout as a backup, turns the countdown into "Rest is over" without Dart. No foreground service is needed.
 - Notification buttons reach one isolate through `LiveNotificationActions.kt`: the open app, or a short-lived engine that runs `workoutActionsMain`. Both use the live controllers. `bootstrap` calls `attach` before it opens the database, so the two never write at the same time.
-- The scheduled alert is the only sound source, in foreground and background, so alerts never double. On Android, `RestAlert.kt` plays it with alarm usage, because a notification sound is silent when the ringer is off. iOS uses the plugin. In the foreground, also show an in-app banner and a haptic.
+- The scheduled alert is the only sound source, in foreground and background, so alerts never double. On Android, `RestAlert.kt` plays it with alarm usage, because a notification sound is silent when the ringer is off. iOS uses the plugin. `tool/generate_sounds.py` sets the loudness of each level by RMS. In the foreground, also show an in-app banner and a haptic.
 
 **Records**: load `bests` when an exercise enters the workout. Run `evaluateSession` for that exercise only, on check, uncheck, or an edit to a checked set. Show a banner only for new non-baseline hits.
 
@@ -441,6 +441,7 @@ Read this section before you code. It overrides the sections above where they di
 **Domain rules**
 - `evaluateSession` returns at most one hit per record kind and session: the first set that reaches the session's best. A better later set takes over the medal.
 - `SetTargets.asValues` uses the lower end of a rep range as the placeholder.
+- `resolvePlaceholders` lets values flow between sets only if the last session has no set of that kind. `RoutineDraft` follows the same idea per exercise: `done` holds the library IDs with history.
 - A weight of 0 is valid. A missing weight blocks completion.
 - `shouldStartRest` and `nextSupersetExercise` take `WorkoutExercise.id`, not the library exercise ID.
 - `WarmupStep.percent` runs from 0 to 100. `formatDecimal` also takes `grouping`.
