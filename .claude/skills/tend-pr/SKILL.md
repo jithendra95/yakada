@@ -50,4 +50,4 @@ Merge a base before the pull request that builds on it. Then point the second on
 1. Confirm it with `gh pr view <n> --json state,mergedAt`. A squash merge hides from `git branch --merged`.
 2. Run `git -C <worktree> status --short`. Remove a clean worktree with `git worktree remove <path>`, without `--force`.
 3. Keep a worktree that has changes, that is locked, or that another session uses. List it for the user.
-4. Ask before you delete a branch. The remote branch goes away on merge.
+4. Do not delete a local branch. List the leftover ones in your report.

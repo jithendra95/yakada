@@ -5,12 +5,13 @@ description: Take a Yakada change from request to a reviewed and merged pull req
 
 You own the result until the pull request merges, or until it waits for the user with a stated reason.
 
-## 1. Frame
+## 1. Plan
 
 1. State the goal and a check that proves it, such as "the new widget test passes and the screenshot shows the card".
 2. Read the section of `docs/FEATURES.md` for the behaviour and of `docs/PLAN.md` for the code.
 3. Run `git status`, `gh pr list` and `git worktree list`. Look for open work that touches the same files.
-4. Branch from the latest `origin/main`: `git fetch origin && git switch --no-track -c <short-topic> origin/main`. Use a worktree if the checkout has changes that are not yours.
+4. Choose the approach: the files to change, the order, and the tests. Go on without asking.
+5. Branch from the latest `origin/main`: `git fetch origin && git switch --no-track -c <short-topic> origin/main`. Use a worktree if the checkout has changes that are not yours.
 
 Build on another open branch only if you need its code. Then use that branch as the pull request base.
 

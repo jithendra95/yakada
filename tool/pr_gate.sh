@@ -42,23 +42,36 @@ fi
 if ! git merge-tree --write-tree "$target" HEAD >/dev/null 2>&1; then
   fail "The branch conflicts with origin/$base. Merge the base into it."
 fi
+before=$status status=0
 # A push publishes every commit, so look at each one and not only at the final files.
-unwanted='\.(jks|keystore|p12|pem|key|apk|aab|ipa|db|sqlite3?|csv|zip|log)$'
-unwanted+='|(^|/)(\.env(\..*)?|key\.properties|settings\.local\.json)$'
-if found=$(git log --format= --name-only --diff-filter=d "$fork..HEAD" | grep -iE "$unwanted"); then
-  fail "These files do not belong in a public repository: $(sort -u <<<"$found" | tr '\n' ' ')"
+log() { git -c core.quotePath=false log --cc "$@" "$fork..HEAD"; }
+unwanted='\.(jks|keystore|p12|pfx|pem|key|apk|aab|ipa|db(-wal|-shm)?|sqlite3?|csv|zip|log)$'
+unwanted+='|(^|/)(\.env(\..*)?|key\.properties|settings\.local\.json|yakada-[^/]*\.json)$'
+if found=$(log --format= --name-only --diff-filter=d | grep -iE "$unwanted" | grep -vE '^test/.*\.csv$|\.env\.example$'); then
+  fail "Private files, exports, or build results: $(sort -u <<<"$found" | tr '\n' ' ')"
 fi
 large=$(git rev-list --objects "$fork..HEAD" | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' |
   awk '$1 == "blob" && $2 > 1000000 { print $3 }')
 [ -z "$large" ] || fail "Files over 1 MB: $large"
-added=$(git log --format=%B "$fork..HEAD"; git log --format= -p "$fork..HEAD" | grep -a '^+' || true)
-if grep -qE 'BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[A-Z0-9]{16}|sk-ant-[A-Za-z0-9]' <<<"$added"; then
-  fail "A commit contains a key or a token. Rewrite the unpushed commit without it."
+added=$(log --format=%B --no-patch; log --format= -p | grep -aE '^ ?\+' || true)
+holds() { grep -qE -e "$1" <<<"$added"; }
+if holds 'BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30}|xox[abprs]-[A-Za-z0-9]|sk-ant-[A-Za-z0-9]|(store|key)Password=[^ ]'; then
+  fail "A commit contains a key, a token, or a password."
 fi
-mail=$(git config user.email || true)
-if grep -qF "$HOME/" <<<"$added" || { [ -n "$mail" ] && grep -qiF "$mail" <<<"$added"; }; then
-  fail "A commit contains your home folder path or email address. Rewrite the unpushed commit without it."
+if holds '"app": *"yakada"'; then fail "A commit contains a Yakada backup."; fi
+if grep -qF -e "$HOME" -e "${HOME//\//-}" <<<"$added"; then fail "A commit contains your home folder path."; fi
+if holds '[A-Za-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|icloud|me|yahoo|proton|protonmail)\.[a-z]'; then
+  fail "A commit contains a personal email address."
 fi
+people=$(log --format='%ae%n%ce' --no-patch)
+if [ -n "$people" ] && grep -qvE '@users\.noreply\.github\.com$|@github\.com$|^noreply@' <<<"$people"; then
+  fail "The author or committer of a commit has an email address that is not a noreply address."
+fi
+if [ "$status" -ne 0 ]; then
+  echo "A later commit does not remove content from history. Rewrite the commit if you have not pushed it." >&2
+  echo "If you have pushed it, tell the user what is public, and continue on a new branch." >&2
+fi
+status=$((status | before))
 # A schema change alters both files. A new comment or a drift update alters only one.
 if touches '^lib/data/db/tables\.dart$' && touches '^lib/data/db/database\.g\.dart$'; then
   raised lib/data/db/database.dart 'schemaVersion => [0-9]+'
