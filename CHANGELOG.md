@@ -6,10 +6,16 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- In a workout, empty sets show the values of your last session, which now come before the routine's targets. A value you type fills the sets below it only if you have never done the exercise.
+- Adding or replacing an exercise in a routine fills in the sets of its last session.
 - The app is now called Yakada, the Sinhala word for iron. It was MyWorkout.
 - The app has a new ID, so Android installs it next to version 0.4.0 or earlier. To move your data, export a backup in the old app and restore it in the new one. Yakada reads MyWorkout backups. A backup holds no photos.
 - Android no longer copies app data to a Google account. Export a backup to keep a copy.
 - The project uses the Apache License 2.0.
+
+### Fixed
+
+- Old previous values no longer stay after you change the previous-values mode.
 
 ## [0.4.0] - 2026-12-27
 
