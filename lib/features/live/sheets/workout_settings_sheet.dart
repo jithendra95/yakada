@@ -115,7 +115,7 @@ class _WorkoutSettingsSheet extends ConsumerWidget {
               (s, on) => s.copyWith(smartSupersetScroll: on),
             ),
             toggle(
-              'Record banner',
+              'Record highlight',
               settings.liveRecordBanner,
               (s, on) => s.copyWith(liveRecordBanner: on),
             ),

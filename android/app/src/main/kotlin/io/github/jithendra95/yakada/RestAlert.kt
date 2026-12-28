@@ -31,8 +31,6 @@ internal object RestAlert {
     /** An alert found later than this, for example after a reboot, stays quiet. */
     private const val MAX_LATENESS_MS = 60_000L
 
-    /** One play is about a second long and easy to miss in a gym. */
-    private const val PLAYS = 2
     private val VIBRATION = longArrayOf(0, 400, 200, 400, 200, 400)
 
     private var player: MediaPlayer? = null
@@ -95,10 +93,7 @@ internal object RestAlert {
                 MediaPlayer.create(context, id, attributes, audio.generateAudioSessionId())
                     ?: throw IllegalStateException("No player for $name")
             player = started
-            var left = PLAYS
-            started.setOnCompletionListener {
-                if (--left > 0) it.start() else stop(context)
-            }
+            started.setOnCompletionListener { stop(context) }
             started.setOnErrorListener { _, _, _ ->
                 stop(context)
                 true

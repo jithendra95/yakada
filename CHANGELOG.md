@@ -8,10 +8,22 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 - New sets and exercises slide open, and deleted ones close smoothly. The rest timer slides in and out.
 - Tabs fade when you switch, routine folders open and close smoothly, and charts and the volume total move to new values. Nothing moves if you reduce motion on your phone.
+- A new record pulses the set row in gold and pops a medal onto it. It replaces the banner at the top, and the setting is now called "Record highlight".
+- Record medals are gold on every screen.
+- The active workout floats as a card above the tab bar. It slides in and out, and pages scroll behind it.
+- In a workout, empty sets show the values of your last session, which now come before the routine's targets. A value you type fills the sets below it only if you have never done the exercise.
+- Adding or replacing an exercise in a routine fills in the sets of its last session.
+- Rest sounds are quieter and play once. Low, Normal, and High now differ clearly.
+- The workout notification shows only "Rest is over" when a rest ends. It no longer counts the time since then.
 - The app is now called Yakada, the Sinhala word for iron. It was MyWorkout.
 - The app has a new ID, so Android installs it next to version 0.4.0 or earlier. To move your data, export a backup in the old app and restore it in the new one. Yakada reads MyWorkout backups. A backup holds no photos.
 - Android no longer copies app data to a Google account. Export a backup to keep a copy.
 - The project uses the Apache License 2.0.
+
+### Fixed
+
+- Old previous values no longer stay after you change the previous-values mode.
+- A new sound, volume, or vibration setting also applies to a rest that is already running.
 
 ## [0.4.0] - 2026-12-27
 

@@ -26,7 +26,7 @@ class PersonalRecord {
   final double value;
   final double? previousValue;
 
-  /// True for a first performance. It earns no banner and no medal.
+  /// True for a first performance. It earns no highlight and no medal.
   final bool isBaseline;
   final DateTime achievedAt;
 

@@ -506,7 +506,7 @@ class RecordMedal extends StatelessWidget {
       child: Icon(
         Icons.military_tech,
         size: size,
-        color: context.tokens.accentText,
+        color: context.tokens.record,
       ),
     );
   }

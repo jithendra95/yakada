@@ -188,11 +188,7 @@ class _Records extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.military_tech,
-                size: 20,
-                color: context.tokens.accentText,
-              ),
+              Icon(Icons.military_tech, size: 20, color: context.tokens.record),
               const SizedBox(width: Gap.xs),
               Text(
                 records.length == 1 ? '1 record' : '${records.length} records',

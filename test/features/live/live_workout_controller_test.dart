@@ -109,7 +109,7 @@ void main() {
   });
 
   group('checking sets', () {
-    test('accepts placeholders: input, then target, then previous', () async {
+    test('accepts placeholders: input, then previous, then target', () async {
       await init();
       await env.logWorkout([
         makeItem(bench, [makeSet(kg: 80, reps: 6)]),
@@ -120,8 +120,9 @@ void main() {
       final id = env.setId(0);
       expect(
         env.state.placeholderOf(id).values,
-        const SetValues(weightKg: 80, reps: 8),
+        const SetValues(weightKg: 80, reps: 6),
       );
+      expect(env.state.placeholderOf(id).showsRepRange, isFalse);
       env.type(id, reps: 10);
       expect(env.live.toggleComplete(id).status, ToggleStatus.completed);
       expect(
@@ -143,6 +144,76 @@ void main() {
       expect(env.state.previousOf(env.setId(0, 1))!.weightKg, 95);
       expect(env.state.previousOf(env.setId(1))!.weightKg, 140);
       expect(env.state.previousOf(env.setId(2))!.weightKg, 60);
+    });
+
+    test('with history, no set takes a value of today', () async {
+      await init();
+      await env.logWorkout([
+        makeItem(bench, [makeSet(kg: 100, reps: 5), makeSet(kg: 95, reps: 6)]),
+      ]);
+      await env.routines.save(makeRoutine({bench: 2}));
+      await env.active.startFromRoutine('r1');
+      await env.open();
+      final card = env.state.exerciseOrder.single;
+      env.type(env.setId(0), kg: 120, reps: 3);
+      env.live.toggleComplete(env.setId(0));
+      final added = env.live.addSet(card)!;
+      for (final id in [env.setId(0, 1), added]) {
+        expect(
+          env.state.placeholderOf(id).values,
+          const SetValues(weightKg: 95, reps: 6),
+        );
+        expect(env.state.placeholderOf(id).showsRepRange, isFalse);
+      }
+    });
+
+    test('a second card past the history shows its last set', () async {
+      await init();
+      await env.logWorkout([
+        makeItem(bench, [makeSet(kg: 100, reps: 5)]),
+      ]);
+      await env.openWith([bench, bench]);
+      env.live.addSet(env.state.exerciseOrder.last);
+      env.type(env.setId(1), kg: 50, reps: 20);
+      expect(env.state.previousOf(env.setId(1)), isNull);
+      expect(
+        env.state.placeholderOf(env.setId(1, 1)).values,
+        const SetValues(weightKg: 100, reps: 5),
+      );
+    });
+
+    test('calculated warm-ups win over older warm-ups', () async {
+      await init();
+      await env.logWorkout([
+        makeItem(bench, [
+          makeSet(kg: 20, reps: 10, type: SetType.warmup),
+          makeSet(kg: 100, reps: 5),
+        ]),
+      ]);
+      final live = await env.openWith([bench]);
+      const step = SetValues(weightKg: 40, reps: 5);
+      env.live.insertWarmups(live.exerciseOrder.single, const [step]);
+      expect(env.state.effectiveValues(env.setId(0)), step);
+    });
+
+    test('a new previous-values mode leaves no stale values', () async {
+      await init();
+      await env.logWorkout([
+        makeItem(bench, [makeSet(kg: 100, reps: 5)]),
+      ]);
+      await env.routines.save(makeRoutine({bench: 1, squat: 1}));
+      await env.active.startFromRoutine('r1');
+      await env.open();
+      expect(env.state.placeholderOf(env.setId(0)).values.weightKg, 100);
+      env.live.removeExercise(env.state.exerciseOrder.first);
+      await env.container
+          .read(settingsProvider.notifier)
+          .update((s) => s.copyWith(previousMode: PreviousMode.sameRoutine));
+      await env.settle();
+      await env.live.addExercises([bench.id]);
+      final id = env.setId(1);
+      expect(env.state.previousOf(id), isNull);
+      expect(env.state.placeholderOf(id).values.isEmpty, isTrue);
     });
 
     test('missing and zero values block completion', () async {
@@ -324,6 +395,23 @@ void main() {
         stored.sets.every((s) => s.values.isEmpty && !s.isCompleted),
         isTrue,
       );
+    });
+
+    test('a replacement with history drops the old plan', () async {
+      await init();
+      await env.logWorkout([
+        makeItem(squat, [makeSet(kg: 140, reps: 5)]),
+      ]);
+      await env.routines.save(makeRoutine({bench: 2}));
+      await env.active.startFromRoutine('r1');
+      await env.open();
+      await env.live.replaceExercise(env.state.exerciseOrder.single, squat.id);
+      for (final i in [0, 1]) {
+        expect(
+          env.state.placeholderOf(env.setId(0, i)).values,
+          const SetValues(weightKg: 140, reps: 5),
+        );
+      }
     });
 
     test('supersets merge, and a group of one dissolves', () async {

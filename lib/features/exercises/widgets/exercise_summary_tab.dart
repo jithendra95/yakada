@@ -236,7 +236,7 @@ class _RecordsCard extends ConsumerWidget {
                 Icon(
                   Icons.military_tech,
                   size: 18,
-                  color: context.tokens.accentText,
+                  color: context.tokens.record,
                 ),
                 const SizedBox(width: Gap.s),
                 Expanded(child: Text(r.kind.label)),

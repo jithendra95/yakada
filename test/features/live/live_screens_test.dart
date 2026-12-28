@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakada/app/routes.dart';
 import 'package:yakada/data/providers.dart';
@@ -11,6 +14,7 @@ import 'package:yakada/features/live/presentation/live_workout_screen.dart';
 import 'package:yakada/features/live/presentation/workout_summary_screen.dart';
 import 'package:yakada/features/live/widgets/keyboard_bar.dart';
 import 'package:yakada/features/live/widgets/set_row.dart';
+import 'package:yakada/shared/shared.dart';
 
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
@@ -22,11 +26,13 @@ void main() {
     WidgetTester tester,
     List<WorkoutExercise> items, {
     AppSettings settings = const AppSettings(),
+    List<WorkoutExercise> history = const [],
   }) async {
     final env = await pumpApp(
       tester,
       settings: settings,
       prepare: (env) async {
+        if (history.isNotEmpty) await env.logWorkout(history);
         await env.active.startEmpty();
         final placed = [
           for (final (i, e) in items.indexed)
@@ -134,6 +140,211 @@ void main() {
     await tester.pump();
     expect(built, ['b'], reason: 'Other changes build only their row.');
     await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  group('record highlight', () {
+    /// How strong the gold pulse of a row is, from 0 to 1.
+    double pulseOf(WidgetTester tester, String id) =>
+        tester
+            .widgetList<CustomPaint>(
+              find.descendant(of: row(id), matching: find.byType(CustomPaint)),
+            )
+            .map((p) => p.painter)
+            .whereType<RecordPulsePainter>()
+            .firstOrNull
+            ?.strength ??
+        0;
+    Finder medalOf(String id) =>
+        find.descendant(of: row(id), matching: find.byType(RecordMedal));
+    double medalScale(WidgetTester tester, String id) =>
+        tester
+            .widget<ScaleTransition>(
+              find
+                  .ancestor(
+                    of: medalOf(id),
+                    matching: find.byType(ScaleTransition),
+                  )
+                  .first,
+            )
+            .scale
+            .value;
+
+    /// Two open sets that both beat the history when checked in order.
+    Future<TestEnv> openWithHistory(
+      WidgetTester tester, {
+      AppSettings settings = const AppSettings(),
+      bool animate = true,
+    }) async {
+      final env = await openLogger(
+        tester,
+        [
+          makeItem(bench, [
+            makeSet(id: 'a', kg: 110, reps: 5, done: false),
+            makeSet(id: 'b', kg: 50, reps: 5, done: false),
+          ]),
+        ],
+        settings: settings,
+        history: [
+          makeItem(bench, [makeSet(kg: 100, reps: 5)]),
+        ],
+      );
+      if (animate) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures();
+        await tester.pump();
+      }
+      return env;
+    }
+
+    List<String> recordCalls(WidgetTester tester) {
+      final calls = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add('${call.arguments}');
+        }
+        return null;
+      });
+      messenger.setMockDecodedMessageHandler<Object?>(
+        SystemChannels.accessibility,
+        (message) async {
+          if (message case {
+            'type': 'announce',
+            'data': {'message': final String text},
+          }) {
+            calls.add(text);
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        messenger
+          ..setMockMethodCallHandler(SystemChannels.platform, null)
+          ..setMockDecodedMessageHandler<Object?>(
+            SystemChannels.accessibility,
+            null,
+          );
+      });
+      return calls;
+    }
+
+    testWidgets('pulses the row twice and pops the medal once', (tester) async {
+      final env = await openWithHistory(tester);
+      final calls = recordCalls(tester);
+      final built = <String>[];
+      SetRow.debugOnBuild = built.add;
+      addTearDown(() => SetRow.debugOnBuild = null);
+      await tester.tap(checkOf('a'));
+      await tester.pump();
+      expect(calls, contains('HapticFeedbackType.heavyImpact'));
+      expect(
+        calls,
+        contains(allOf(contains('new records'), contains('Heaviest'))),
+      );
+      expect(medalScale(tester, 'a'), lessThan(0.5));
+      built.clear();
+
+      var peaks = 0;
+      var largest = 0.0;
+      final strengths = [pulseOf(tester, 'a')];
+      for (var ms = 0; ms < 1000; ms += 25) {
+        await tester.pump(const Duration(milliseconds: 25));
+        strengths.add(pulseOf(tester, 'a'));
+        largest = max(largest, medalScale(tester, 'a'));
+        expect(pulseOf(tester, 'b'), 0);
+      }
+      for (var i = 1; i < strengths.length - 1; i++) {
+        if (strengths[i] > 0.5 &&
+            strengths[i] > strengths[i - 1] &&
+            strengths[i] >= strengths[i + 1]) {
+          peaks++;
+        }
+      }
+      expect(peaks, 2);
+      expect(strengths.last, 0);
+      expect(largest, greaterThan(1));
+      expect(medalScale(tester, 'a'), 1);
+      expect(built, isEmpty, reason: 'The pulse only repaints.');
+
+      // A check without a record plays nothing.
+      await tester.tap(checkOf('b'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(pulseOf(tester, 'a'), 0);
+      expect(pulseOf(tester, 'b'), 0);
+      await stopRest(tester, env);
+    });
+
+    testWidgets('an uncheck cancels it', (tester) async {
+      final env = await openWithHistory(tester);
+      await tester.tap(checkOf('a'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(pulseOf(tester, 'a'), greaterThan(0.5));
+      await tester.tap(checkOf('a'));
+      await tester.pump();
+      expect(pulseOf(tester, 'a'), 0);
+      expect(medalOf('a'), findsNothing);
+      await stopRest(tester, env);
+    });
+
+    testWidgets('a restored workout and an edit show the medal only', (
+      tester,
+    ) async {
+      final env = await openLogger(
+        tester,
+        [
+          makeItem(bench, [
+            makeSet(id: 'a', kg: 110, reps: 5),
+            makeSet(id: 'b', kg: 50, reps: 5),
+          ]),
+        ],
+        history: [
+          makeItem(bench, [makeSet(kg: 100, reps: 5)]),
+        ],
+      );
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(medalOf('a'), findsOneWidget);
+      expect(pulseOf(tester, 'a'), 0);
+      env.container
+          .read(liveWorkoutProvider.notifier)
+          .setValue('b', SetField.weight, 120);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(medalOf('b'), findsOneWidget);
+      expect(pulseOf(tester, 'b'), 0);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('reduced motion shows and announces the medal only', (
+      tester,
+    ) async {
+      final env = await openWithHistory(tester, animate: false);
+      final calls = recordCalls(tester);
+      await tester.tap(checkOf('a'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(medalOf('a'), findsOneWidget);
+      expect(pulseOf(tester, 'a'), 0);
+      expect(calls, contains(contains('new records')));
+      await stopRest(tester, env);
+    });
+
+    testWidgets('the setting turns it off but keeps the medal', (tester) async {
+      final env = await openWithHistory(
+        tester,
+        settings: const AppSettings(liveRecordBanner: false),
+      );
+      final calls = recordCalls(tester);
+      await tester.tap(checkOf('a'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(medalOf('a'), findsOneWidget);
+      expect(pulseOf(tester, 'a'), 0);
+      expect(calls, ['HapticFeedbackType.mediumImpact']);
+      await stopRest(tester, env);
+    });
   });
 
   testWidgets('Next walks the inputs, and the keyboard hides no row', (
