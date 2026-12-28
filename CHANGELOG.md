@@ -6,10 +6,16 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- Rest sounds are quieter and play once. Low, Normal, and High now differ clearly.
+- The workout notification shows only "Rest is over" when a rest ends. It no longer counts the time since then.
 - The app is now called Yakada, the Sinhala word for iron. It was MyWorkout.
 - The app has a new ID, so Android installs it next to version 0.4.0 or earlier. To move your data, export a backup in the old app and restore it in the new one. Yakada reads MyWorkout backups. A backup holds no photos.
 - Android no longer copies app data to a Google account. Export a backup to keep a copy.
 - The project uses the Apache License 2.0.
+
+### Fixed
+
+- A new sound, volume, or vibration setting also applies to a rest that is already running.
 
 ## [0.4.0] - 2026-12-27
 
