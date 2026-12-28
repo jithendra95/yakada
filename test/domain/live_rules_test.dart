@@ -46,14 +46,18 @@ void main() {
       SetTargets targets = const SetTargets(),
     }) =>
         makeSet(kg: kg, reps: reps, type: type, targets: targets, done: false);
+    List<Placeholder> resolve(
+      List<WorkoutSet> sets, [
+      List<WorkoutSet> lastSession = const [],
+    ]) => resolvePlaceholders(sets, [
+      for (final i in Iterable<int>.generate(sets.length))
+        matchPrevious(sets, i, lastSession)?.values,
+    ], lastSession: lastSession);
     List<(double?, int?)> shown(
       List<WorkoutSet> sets, [
-      List<SetValues?>? previous,
+      List<WorkoutSet> lastSession = const [],
     ]) => [
-      for (final p in resolvePlaceholders(
-        sets,
-        previous ?? List.filled(sets.length, null),
-      ))
+      for (final p in resolve(sets, lastSession))
         (p.values.weightKg, p.values.reps),
     ];
     const plan = SetTargets(weightKg: 70, repsMin: 8, repsMax: 12);
@@ -67,11 +71,8 @@ void main() {
     test('each field follows the nearest set that has it', () {
       expect(shown([set(kg: 80, reps: 8), set(kg: 85), set()]).last, (85, 8));
     });
-    test('entered values beat the target and the last session', () {
-      final result = resolvePlaceholders(
-        [set(kg: 80), set(targets: plan)],
-        const [null, SetValues(weightKg: 60, reps: 5)],
-      );
+    test('without history, entered values beat the target', () {
+      final result = resolve([set(kg: 80), set(targets: plan)]);
       expect(result.last.values, const SetValues(weightKg: 80, reps: 8));
       expect(result.last.showsRepRange, isTrue);
     });
@@ -88,19 +89,59 @@ void main() {
       expect(after(105).skip(1), [(105, 5), (105, 5), (105, 5)]);
     });
     test('entered reps replace the range hint', () {
-      final result = resolvePlaceholders(
-        [set(reps: 8), set(targets: plan)],
-        const [null, null],
-      );
+      final result = resolve([set(reps: 8), set(targets: plan)]);
       expect(result.last.values.reps, 8);
       expect(result.last.showsRepRange, isFalse);
     });
-    test('without entries the target wins, then the last session', () {
-      const last = SetValues(weightKg: 60, reps: 5);
-      expect(shown([set(targets: plan), set()], const [last, last]), [
-        (70, 8),
-        (60, 5),
+    test('with history, typed and checked values never flow', () {
+      final last = [
+        makeSet(kg: 60, reps: 8),
+        makeSet(kg: 65, reps: 6),
+        makeSet(kg: 70, reps: 4),
+      ];
+      final checked = makeSet(kg: 80, reps: 10);
+      expect(shown([checked, set(kg: 90), set(), set()], last), [
+        (60, 8),
+        (65, 6),
+        (70, 4),
+        // Beyond the end: the last set of the last session.
+        (70, 4),
       ]);
+    });
+    test('history beats the target, and its reps replace the range', () {
+      final last = [makeSet(kg: 60, reps: 5)];
+      final result = resolve([set(targets: plan), set(targets: plan)], last);
+      expect(result.first.values, const SetValues(weightKg: 60, reps: 5));
+      expect(result.first.showsRepRange, isFalse);
+      // The second set has no match, so its own plan counts.
+      expect(result.last.values, const SetValues(weightKg: 70, reps: 8));
+      expect(result.last.showsRepRange, isTrue);
+    });
+    test('the target fills a field that history lacks', () {
+      final result = resolve([set(targets: plan)], [makeSet(kg: 60)]);
+      expect(result.single.values, const SetValues(weightKg: 60, reps: 8));
+      expect(result.single.showsRepRange, isTrue);
+    });
+    test('each kind of set has its own history', () {
+      final last = [makeSet(kg: 60, reps: 8), makeSet(kg: 65, reps: 6)];
+      expect(
+        shown([
+          set(kg: 20, reps: 10, type: SetType.warmup),
+          set(type: SetType.warmup),
+          set(kg: 80, reps: 9),
+          set(type: SetType.failure),
+          set(type: SetType.drop),
+        ], last),
+        [
+          (null, null),
+          // No warm-up last time, so the first one flows on.
+          (20, 10),
+          (60, 8),
+          // A failure set is a working set, and those have history.
+          (65, 6),
+          (80, 9),
+        ],
+      );
     });
     test('a set without any source repeats the hint above', () {
       expect(shown([set(targets: plan), set()]).last, (70, 8));

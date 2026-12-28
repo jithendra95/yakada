@@ -52,7 +52,9 @@ class _FirstRunState extends ConsumerState<FirstRun> {
   Widget build(BuildContext context) {
     final starters = ref.watch(_startersProvider).valueOrNull ?? const [];
     return ListView(
-      padding: const EdgeInsets.only(bottom: Gap.xl),
+      padding: EdgeInsets.only(
+        bottom: Gap.xl + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Panel(
           child: Column(

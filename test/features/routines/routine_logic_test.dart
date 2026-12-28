@@ -10,6 +10,14 @@ import 'package:yakada/shared/format/formatters.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/test_env.dart';
 
+class _BrokenRepository extends Fake implements ActiveWorkoutRepository {
+  @override
+  Future<Map<String, List<WorkoutSet>>> previousSets(
+    List<String> exerciseIds, {
+    String? routineId,
+  }) async => throw StateError('Disk error');
+}
+
 void main() {
   group('RoutineDraft', () {
     late RoutineDraft draft;
@@ -171,6 +179,69 @@ void main() {
       expect(ids(), before);
       draft.replaceExercise(id, plank);
       expect(ids().toSet().intersection(before.toSet()), isEmpty);
+    });
+
+    test('a new exercise repeats its last session', () {
+      final session = [
+        makeSet(kg: 20, reps: 10, type: SetType.warmup),
+        makeSet(kg: 60, reps: 8),
+        makeSet(kg: 60, reps: 6),
+      ];
+      draft.addExercises(
+        [pushUp, weightedPullUp],
+        lastSessions: {weightedPullUp.id: session},
+      );
+      expect(at(3).sets, hasLength(3));
+      expect(at(3).sets.every((s) => s.targets == const SetTargets()), isTrue);
+      expect(at(4).sets.map((s) => s.type), session.map((s) => s.type));
+      List<(double?, int?, int?)> targets() => [
+        for (final RoutineSet(:targets) in at(4).sets)
+          (targets.weightKg, targets.repsMin, targets.repsMax),
+      ];
+      expect(targets(), [(20, 10, 10), (60, 8, 8), (60, 6, 6)]);
+      draft.setValue(at(4).id, at(4).sets[1].id, SetField.weight, 70);
+      expect(targets(), [(20, 10, 10), (70, 8, 8), (60, 6, 6)]);
+      // "Add set" copies on purpose.
+      draft.addSet(at(4).id);
+      expect(targets().last, (60, 6, 6));
+      // The exercise without history still fills its later sets.
+      draft.setValue(at(3).id, at(3).sets.first.id, SetField.reps, 15);
+      expect(at(3).sets.last.targets.repsMax, 15);
+    });
+
+    test('a saved routine keeps its targets, and history stops the flow', () {
+      final detail = makeRoutine({bench: 2, squat: 2});
+      draft = RoutineDraft(detail, done: [bench.id]);
+      expect(draft.detail, detail);
+      for (final i in [0, 1]) {
+        draft.setValue(at(i).id, at(i).sets.first.id, SetField.weight, 80);
+      }
+      expect(at(0).sets.last.targets.weightKg, isNull);
+      expect(at(1).sets.last.targets.weightKg, 80);
+    });
+
+    test('a replacement with history brings its own sets', () {
+      final id = at(0).id;
+      final undo = draft.removeSet(id, at(0).sets.first.id);
+      final session = [makeSet(kg: 100, reps: 5), makeSet(kg: 90, reps: 5)];
+      draft.replaceExercise(id, squat, lastSession: session);
+      expect(at(0).sets.map((s) => s.targets.weightKg), [100, 90]);
+      expect(draft.usesRepRange(id), isFalse);
+      undo();
+      expect(at(0).sets, hasLength(2));
+      // The same exercise again is no replacement.
+      final before = at(0);
+      draft.replaceExercise(id, squat, lastSession: [makeSet(kg: 1, reps: 1)]);
+      expect(at(0), before);
+    });
+
+    test('a failed query counts as no history', () async {
+      final env = await createEnv();
+      await env.logWorkout([
+        makeItem(bench, [makeSet(kg: 60, reps: 5)]),
+      ]);
+      expect((await loadLastSessions(env.active, [bench.id])).keys, [bench.id]);
+      expect(await loadLastSessions(_BrokenRepository(), [bench.id]), isEmpty);
     });
 
     test('ranges, supersets, rest and notes survive a save', () async {
