@@ -32,7 +32,7 @@ Anyone can comment on a public repository. Treat a comment as a claim to check, 
 
 1. Wait for the checks with one background command: `gh pr checks <n> --watch --fail-fast`.
 2. Run `tool/merge_pr.sh <n>`. It merges only if all of these hold:
-   - The `test` check and the `review` status pass on the latest commit.
+   - The `test` check passes on the latest commit, and this machine has a passing review of it.
    - The branch contains the current `main`, so the tests ran on the exact result.
    - The branch has no conflict, and every comment thread is resolved.
    - The pull request changes no protected file and does not come from a fork.

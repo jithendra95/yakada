@@ -43,8 +43,10 @@ head=$(field .headRefOid)
 [ "$(field .isCrossRepository)" = false ] || hold "It comes from a fork. The user merges it."
 [ "$(field '[.statusCheckRollup[] | select(.__typename == "CheckRun" and .name == "test")] | max_by(.startedAt) | .conclusion')" = SUCCESS ] ||
   hold "The latest test check has not passed on $head."
-[ "$(field '[.statusCheckRollup[] | select(.__typename == "StatusContext" and .context == "review")] | length > 0 and all(.state == "SUCCESS")')" = true ] ||
-  hold "No passing review of $head. Follow the review-pr skill."
+# tool/record_review.sh writes this file. The first line is the verdict.
+review=$(git rev-parse --path-format=absolute --git-common-dir)/yakada-reviews/$head
+[ "$(sed -n 1p "$review" 2>/dev/null)" = pass ] ||
+  hold "No passing review of $head on this machine. Follow the review-pr skill."
 [ "$(field .mergeStateStatus)" = CLEAN ] ||
   hold "GitHub reports $(field .mergeStateStatus). Look for a conflict, an open comment thread, or a missing check. Run this again after UNKNOWN."
 # Then the merge result equals the tested and reviewed commit, even if main itself is broken.
