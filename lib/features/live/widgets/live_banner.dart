@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/shared.dart';
 import '../application/live_events.dart';
 
-/// Slides in for a new record or a finished rest, then leaves by itself.
+/// Slides in for a finished rest, then leaves by itself.
 class LiveBanner extends ConsumerStatefulWidget {
   const LiveBanner({super.key});
 
@@ -17,11 +17,11 @@ class LiveBanner extends ConsumerStatefulWidget {
 class _LiveBannerState extends ConsumerState<LiveBanner> {
   static const _shown = Duration(milliseconds: 3200);
 
-  LiveEvent? _event;
+  RestOverEvent? _event;
   bool _visible = false;
   Timer? _timer;
 
-  void _show(LiveEvent event) {
+  void _show(RestOverEvent event) {
     _timer?.cancel();
     _timer = Timer(_shown, _hide);
     setState(() {
@@ -44,27 +44,11 @@ class _LiveBannerState extends ConsumerState<LiveBanner> {
   @override
   Widget build(BuildContext context) {
     ref.listen(liveEventProvider, (_, next) {
-      if (next != null) _show(next);
+      if (next is RestOverEvent) _show(next);
     });
     final event = _event;
     if (event == null) return const SizedBox.shrink();
     final tokens = context.tokens;
-    final format = ref.watch(formattersProvider);
-    final (icon, fill, title, subtitle) = switch (event) {
-      RecordEvent(:final exerciseName, :final hits) => (
-        Icons.military_tech,
-        tokens.accent,
-        hits.length == 1 ? 'New record' : '${hits.length} new records',
-        '$exerciseName: '
-            '${hits.map((h) => '${h.kind.label} ${format.record(h.kind, h.value)}').join(', ')}',
-      ),
-      RestOverEvent(:final exerciseName) => (
-        Icons.timer_outlined,
-        tokens.hero,
-        'Rest is over',
-        'Next: $exerciseName',
-      ),
-    };
     return IgnorePointer(
       ignoring: !_visible,
       child: AnimatedSlide(
@@ -79,7 +63,7 @@ class _LiveBannerState extends ConsumerState<LiveBanner> {
             child: Padding(
               padding: const EdgeInsets.all(Gap.s),
               child: Material(
-                color: fill,
+                color: tokens.hero,
                 elevation: 3,
                 borderRadius: BorderRadius.circular(Radii.m),
                 child: InkWell(
@@ -89,7 +73,11 @@ class _LiveBannerState extends ConsumerState<LiveBanner> {
                     padding: const EdgeInsets.all(Gap.m),
                     child: Row(
                       children: [
-                        Icon(icon, color: tokens.onAccent, size: 24),
+                        Icon(
+                          Icons.timer_outlined,
+                          color: tokens.onAccent,
+                          size: 24,
+                        ),
                         const SizedBox(width: Gap.m),
                         Expanded(
                           child: Column(
@@ -97,13 +85,13 @@ class _LiveBannerState extends ConsumerState<LiveBanner> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                title,
+                                'Rest is over',
                                 style: context.textStyles.titleSmall?.copyWith(
                                   color: tokens.onAccent,
                                 ),
                               ),
                               Text(
-                                subtitle,
+                                'Next: ${event.exerciseName}',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.textStyles.bodySmall?.copyWith(

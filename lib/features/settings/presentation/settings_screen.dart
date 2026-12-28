@@ -193,8 +193,8 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: (v) => change((s) => s.copyWith(inlineStopwatch: v)),
               ),
               SettingsSwitch(
-                title: 'Record banner',
-                subtitle: 'Shows new records while you log',
+                title: 'Record highlight',
+                subtitle: 'Flashes a set in gold when it beats a record',
                 value: s.liveRecordBanner,
                 onChanged:
                     (v) => change((s) => s.copyWith(liveRecordBanner: v)),
