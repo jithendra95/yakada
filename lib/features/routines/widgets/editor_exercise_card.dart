@@ -79,10 +79,17 @@ class EditorExerciseCard extends ConsumerWidget {
         if (order != null) draft.setOrder([for (final e in order) e.id]);
       case _Action.replace:
         final repository = ref.read(exerciseRepositoryProvider);
+        final sessions = ref.read(activeWorkoutRepositoryProvider);
         final ids = await pickExercises(context, single: true);
         if (ids == null || ids.isEmpty) return;
         final exercise = await repository.getById(ids.single);
-        if (exercise != null) draft.replaceExercise(item.id, exercise);
+        if (exercise == null) return;
+        final lastSessions = await loadLastSessions(sessions, ids);
+        draft.replaceExercise(
+          item.id,
+          exercise,
+          lastSession: lastSessions[exercise.id],
+        );
       case _Action.superset:
         final ids = await showSupersetSheet(
           context,

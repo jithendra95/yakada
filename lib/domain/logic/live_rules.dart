@@ -51,23 +51,29 @@ bool sharesValues(SetType a, SetType b) => _Kind.of(a) == _Kind.of(b);
 typedef Placeholder = ({SetValues values, bool showsRepRange});
 
 /// The placeholders of all [sets] of one exercise card. [previous] holds the
-/// matching values of the last session.
+/// matching values of the last session, and [lastSession] all its sets.
 ///
-/// Each field takes the first value it finds:
+/// With sets of the same kind in the last session, a value never flows from
+/// one set to another. Each field takes the first value it finds:
+/// 1. the matching set of the last session
+/// 2. the own target
+/// 3. the last set of that kind in the last session
+///
+/// Without such sets, each field takes the first value it finds:
 /// 1. the nearest earlier set of the same kind, once a set departed from its
 ///    target; sets done as planned leave a 100/95/90 plan alone
 /// 2. the own target
 /// 3. the nearest earlier set of the same kind that has a value
-/// 4. the last session
-/// 5. the placeholder of the earlier set, or of the working set above for a
+/// 4. the placeholder of the earlier set, or of the working set above for a
 ///    first drop set
 ///
-/// Warm-up and drop sets change the weight on purpose, so for them the own
-/// target always comes first.
+/// Warm-up and drop sets change the weight on purpose, so without history
+/// their own target always comes first.
 List<Placeholder> resolvePlaceholders(
   List<WorkoutSet> sets,
-  List<SetValues?> previous,
-) {
+  List<SetValues?> previous, {
+  List<WorkoutSet> lastSession = const [],
+}) {
   final entered = <_Kind, SetValues>{};
   final departed = <_Kind, SetValues>{};
   final shown = <_Kind, SetValues>{};
@@ -81,22 +87,27 @@ List<Placeholder> resolvePlaceholders(
             kind == _Kind.working
                 ? departed[kind] ?? const SetValues()
                 : const SetValues();
-        final values = change
-            .orElse(target)
-            .orElse(inherited)
-            .orElse(previous[i])
-            .orElse(
+        final last =
+            lastSession
+                .lastWhereOrNull((s) => sharesValues(s.type, set.type))
+                ?.values;
+        final beforeTarget =
+            last == null ? change : previous[i] ?? const SetValues();
+        final afterTarget =
+            last ??
+            inherited.orElse(
               shown[kind] ??
                   (kind == _Kind.drop
                       ? entered[_Kind.working]?.orElse(shown[_Kind.working])
                       : null),
             );
+        final values = beforeTarget.orElse(target).orElse(afterTarget);
         entered[kind] = set.values.orElse(inherited);
         departed[kind] = _departures(set.values, target, change);
         shown[kind] = values;
         return (
           values: values,
-          showsRepRange: set.targets.hasRepRange && change.reps == null,
+          showsRepRange: set.targets.hasRepRange && beforeTarget.reps == null,
         );
       }(),
   ];

@@ -146,7 +146,7 @@ int weekStart(int epochDay, {required int firstWeekday});
 int elapsedSeconds(SessionClock c, DateTime now);
 SessionClock pauseClock(SessionClock c, DateTime now);  SessionClock resumeClock(SessionClock c, DateTime now);
 SessionClock setElapsed(SessionClock c, int seconds, DateTime now);
-SetValues acceptPlaceholders(SetValues input, SetTargets targets, SetValues? previous); // input > target > previous
+List<Placeholder> resolvePlaceholders(List<WorkoutSet> sets, List<SetValues?> previous, {List<WorkoutSet> lastSession}); // history > target; carries values over only without history
 SetField? firstInvalidField(ExerciseType t, SetValues v);
 WorkoutSet? matchPrevious(List<WorkoutSet> current, int index, List<WorkoutSet> previous); // nth of same type
 bool shouldStartRest({required List<WorkoutExercise> all, required String exerciseId, required String setId});
@@ -441,6 +441,7 @@ Read this section before you code. It overrides the sections above where they di
 **Domain rules**
 - `evaluateSession` returns at most one hit per record kind and session: the first set that reaches the session's best. A better later set takes over the medal.
 - `SetTargets.asValues` uses the lower end of a rep range as the placeholder.
+- `resolvePlaceholders` lets values flow between sets only if the last session has no set of that kind. `RoutineDraft` follows the same idea per exercise: `done` holds the library IDs with history.
 - A weight of 0 is valid. A missing weight blocks completion.
 - `shouldStartRest` and `nextSupersetExercise` take `WorkoutExercise.id`, not the library exercise ID.
 - `WarmupStep.percent` runs from 0 to 100. `formatDecimal` also takes `grouping`.

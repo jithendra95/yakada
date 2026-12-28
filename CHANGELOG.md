@@ -6,6 +6,8 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- In a workout, empty sets show the values of your last session, which now come before the routine's targets. A value you type fills the sets below it only if you have never done the exercise.
+- Adding or replacing an exercise in a routine fills in the sets of its last session.
 - Rest sounds are quieter and play once. Low, Normal, and High now differ clearly.
 - The workout notification shows only "Rest is over" when a rest ends. It no longer counts the time since then.
 - The app is now called Yakada, the Sinhala word for iron. It was MyWorkout.
@@ -15,6 +17,7 @@ This file lists what users notice. It follows [Keep a Changelog](https://keepach
 
 ### Fixed
 
+- Old previous values no longer stay after you change the previous-values mode.
 - A new sound, volume, or vibration setting also applies to a rest that is already running.
 
 ## [0.4.0] - 2026-12-27
